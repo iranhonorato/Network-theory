@@ -1,4 +1,4 @@
-# Redes e Cibersegurança: do bit à defesa
+# Redes e Cibersegurança
 
 Livro de estudo em português, com 26 capítulos curtos em Markdown. Começa em "o que é uma rede" e termina em como avaliar e proteger uma aplicação. Cada capítulo usa o que o anterior ensinou.
 
