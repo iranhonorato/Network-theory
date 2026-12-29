@@ -65,7 +65,7 @@ R = taxa do enlace, em bits por segundo
 ### Perda de pacotes
 
 - A memória do roteador é finita. Fila cheia significa pacote **descartado**.
-- Quem percebe e reenvia são as pontas (capítulo 8), não o roteador.
+- Quem percebe e reenvia são as pontas (capítulo 10), não o roteador.
 
 ---
 
@@ -124,7 +124,7 @@ ping -c 20 1.1.1.1        # até um servidor na Internet
 
 1. Rode `ping` com a rede parada.
 2. Inicie um download grande e observe o `ping`.
-3. Se subir de 10 ms para 300 ms, há **fila excessiva** no gargalo. Isso se chama *bufferbloat*, e o capítulo 9 explica.
+3. Se subir de 10 ms para 300 ms, há **fila excessiva** no gargalo. Isso se chama *bufferbloat*, e o capítulo 11 explica.
 
 ---
 

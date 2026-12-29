@@ -1,11 +1,11 @@
-# 25. Vulnerabilidades de software
+# 30. Vulnerabilidades de software
 
 **Neste capítulo:** o que há por baixo da aplicação. Servidores, bibliotecas e protocolos escritos em C também recebem dados de desconhecidos.
-**Pré-requisito:** [capítulo 24](24-ataques-ao-usuario.md) e a análise de protocolos do [capítulo 14](14-analise-de-protocolos.md), em especial os campos de **tamanho**.
+**Pré-requisito:** [capítulo 29](29-ataques-no-navegador.md) e a análise de protocolos do [capítulo 16](16-analise-de-protocolos.md), em especial os campos de **tamanho**.
 
 ---
 
-## 25.1 Classes de consequência
+## 30.1 Classes de consequência
 
 | Classe | O que permite |
 |---|---|
@@ -17,7 +17,7 @@
 
 ---
 
-## 25.2 Corrupção de memória
+## 30.2 Corrupção de memória
 
 ### Linguagens
 
@@ -53,7 +53,7 @@ O padrão se repete: **confiar em um tamanho ou número vindo de fora**.
 
 ---
 
-## 25.3 Mitigações
+## 30.3 Mitigações
 
 | Proteção | O que faz | Limite |
 |---|---|---|
@@ -72,7 +72,7 @@ gcc -O2 -Wall -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -pie programa.c
 
 ---
 
-## 25.4 Esgotamento de recursos
+## 30.4 Esgotamento de recursos
 
 - **Memória**: a mensagem declara 4 GB e o servidor aloca antes de receber.
   - Defesa: limite máximo; aloque conforme os dados chegam.
@@ -86,7 +86,7 @@ Regra: **todo recurso controlado pelo cliente precisa de um teto.**
 
 ---
 
-## 25.5 Outras causas frequentes
+## 30.5 Outras causas frequentes
 
 - **Credenciais fixas** no código ou no equipamento.
 - **Erros detalhados** que revelam caminhos, versões e consultas.
@@ -95,7 +95,7 @@ Regra: **todo recurso controlado pelo cliente precisa de um teto.**
 
 ---
 
-## 25.6 Encontrando falhas
+## 30.6 Encontrando falhas
 
 ### Fuzzing
 
@@ -156,7 +156,7 @@ print(falhas)                           # {'IndexError'}
 
 ---
 
-## 25.7 Um leitor de protocolo seguro
+## 30.7 Um leitor de protocolo seguro
 
 - [ ] Todo tamanho comparado com um **máximo** e com o que **realmente** chegou
 - [ ] Contas com tamanhos protegidas contra estouro
@@ -180,7 +180,7 @@ print(falhas)                           # {'IndexError'}
 
 1. Corrija a função `ler`.
 2. Por que ASLR perde força se houver um vazamento de memória?
-3. No chat do capítulo 14, o servidor aloca o tamanho declarado, de 4 bytes. Qual o risco?
+3. No chat do capítulo 16, o servidor aloca o tamanho declarado, de 4 bytes. Qual o risco?
 
 <details><summary>Respostas</summary>
 
@@ -193,4 +193,4 @@ print(falhas)                           # {'IndexError'}
 
 ---
 
-**Navegação:** ← [24. Ataques ao usuário: XSS, CSRF e afins](24-ataques-ao-usuario.md) · [Índice](00-indice.md) · [26. Operação segura e metodologia](26-operacao-segura-e-metodologia.md) →
+**Navegação:** ← [29. Ataques no navegador e na interação com o usuário](29-ataques-no-navegador.md) · [Índice](00-indice.md) · [31. Engenharia de segurança](31-engenharia-de-seguranca.md) →

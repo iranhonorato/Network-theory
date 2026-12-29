@@ -1,13 +1,13 @@
-# 13. Captura de tráfego
+# 15. Captura de tráfego
 
-**Neste capítulo:** ver com os próprios olhos o que o capítulo 12 contou.
-**Pré-requisito:** [capítulo 12](12-a-vida-de-uma-requisicao.md). Você vai reconhecer cada quadro daquela história.
+**Neste capítulo:** ver com os próprios olhos o que o capítulo 14 contou.
+**Pré-requisito:** [capítulo 14](14-a-vida-de-uma-requisicao.md). Você vai reconhecer cada quadro daquela história.
 
 > **Regra de ouro.** Capture apenas em redes e aparelhos seus ou com **autorização por escrito**. Interceptar comunicações de terceiros é crime no Brasil (Lei 9.296/1996), e invadir dispositivos também (art. 154-A do Código Penal).
 
 ---
 
-## 13.1 Captura passiva e ativa
+## 15.1 Captura passiva e ativa
 
 | | Passiva | Ativa |
 |---|---|---|
@@ -18,7 +18,7 @@
 
 ---
 
-## 13.2 Onde capturar
+## 15.2 Onde capturar
 
 - **Na própria máquina**: o mais simples. Vê o tráfego dela.
 - **No switch**: por padrão, um computador **não** vê o tráfego dos outros (capítulo 4). Um switch gerenciável pode copiar uma porta para outra (*port mirroring*, ou SPAN).
@@ -29,7 +29,7 @@
 
 ---
 
-## 13.3 tcpdump
+## 15.3 tcpdump
 
 ```bash
 sudo tcpdump -i any -n port 53            # consultas DNS
@@ -41,7 +41,7 @@ sudo tcpdump -i wlan0 -w captura.pcap     # salva para abrir no Wireshark
 
 ---
 
-## 13.4 Wireshark
+## 15.4 Wireshark
 
 A tela tem três painéis: **lista** de pacotes, **detalhes** por camada e **bytes** brutos. O painel de detalhes mostra o encapsulamento do capítulo 3.
 
@@ -71,7 +71,7 @@ A tela tem três painéis: **lista** de pacotes, **detalhes** por camada e **byt
 
 ---
 
-## 13.5 Laboratório: a requisição na prática
+## 15.5 Laboratório: a requisição na prática
 
 1. Inicie a captura com o filtro de exibição `dns || tcp || arp`.
 2. Em um terminal: `curl http://example.com/`
@@ -86,7 +86,7 @@ A tela tem três painéis: **lista** de pacotes, **detalhes** por camada e **byt
 
 ---
 
-## 13.6 Ver pelo lado do programa
+## 15.6 Ver pelo lado do programa
 
 Às vezes é mais fácil observar o **programa** do que a rede:
 
@@ -100,7 +100,7 @@ strace -f -e trace=network curl http://example.com/
 
 ---
 
-## 13.7 Proxies: captura ativa
+## 15.7 Proxies: captura ativa
 
 ### Tipos
 
@@ -128,11 +128,11 @@ navegador ==TLS 1== proxy ==TLS 2== servidor
 
 - editar o arquivo `hosts` para apontar o nome à sua máquina;
 - configurar sua máquina como gateway e usar **DNAT** no firewall;
-- em laboratório isolado, técnicas de redirecionamento como ARP spoofing, vistas no capítulo 16.
+- em laboratório isolado, técnicas de redirecionamento como ARP spoofing, vistas no capítulo 20.
 
 ---
 
-## 13.8 Cuidados com capturas
+## 15.8 Cuidados com capturas
 
 - Um arquivo `.pcap` pode conter senhas, cookies e dados pessoais. Trate-o como **segredo**.
 - Filtre e anonimize antes de compartilhar.
@@ -164,4 +164,4 @@ navegador ==TLS 1== proxy ==TLS 2== servidor
 
 ---
 
-**Navegação:** ← [12. A vida de uma requisição](12-a-vida-de-uma-requisicao.md) · [Índice](00-indice.md) · [14. Análise de protocolos](14-analise-de-protocolos.md) →
+**Navegação:** ← [14. A vida de uma requisição](14-a-vida-de-uma-requisicao.md) · [Índice](00-indice.md) · [16. Análise de protocolos](16-analise-de-protocolos.md) →

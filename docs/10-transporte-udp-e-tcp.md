@@ -1,11 +1,11 @@
-# 8. Transporte: UDP e TCP
+# 10. Transporte: UDP e TCP
 
 **Neste capítulo:** como entregar dados ao **programa** certo e criar confiabilidade sobre uma rede que não garante nada.
-**Pré-requisito:** [capítulo 7](07-roteamento.md). O pacote já sabe chegar à **máquina** certa.
+**Pré-requisito:** [capítulo 8](08-roteamento.md), em que o pacote aprendeu a chegar à **máquina** certa, e [capítulo 9](09-fundamentos-de-sistemas.md), que apresentou processos e sockets.
 
 ---
 
-## 8.1 Portas: qual programa?
+## 10.1 Portas: qual programa?
 
 - O IP identifica a máquina; a **porta** (0 a 65535) identifica o programa.
 
@@ -36,18 +36,18 @@ ss -tulpn    # portas em que esta máquina está escutando
 
 ---
 
-## 8.2 UDP: o mínimo
+## 10.2 UDP: o mínimo
 
 - Cabeçalho de **8 bytes**: portas, tamanho e checksum.
 - Sem conexão, sem confirmação, sem ordem.
 - **Por que usar?** Não há espera inicial, o cabeçalho é pequeno e a aplicação controla tudo.
-- Usos: DNS, voz, jogos e, como base, o QUIC (capítulo 9).
+- Usos: DNS, voz, jogos e, como base, o QUIC (capítulo 11).
 
-> **Consequência para a segurança.** Sem conexão, é fácil **falsificar o IP de origem**. Isso abre caminho para ataques de reflexão (capítulo 16).
+> **Consequência para a segurança.** Sem conexão, é fácil **falsificar o IP de origem**. Isso abre caminho para ataques de reflexão (capítulo 20).
 
 ---
 
-## 8.3 Construindo confiabilidade
+## 10.3 Construindo confiabilidade
 
 Vamos montar a solução um problema por vez:
 
@@ -74,12 +74,12 @@ RTT de 30 ms, enlace de 1 Gbps, pacotes de 1.000 bytes:
 
 ---
 
-## 8.4 TCP: características
+## 10.4 TCP: características
 
 - **Orientado a conexão**: há uma combinação inicial.
 - **Confiável e em ordem**.
 - **Full-duplex**: dados nos dois sentidos.
-- **Fluxo de bytes**: não preserva os limites das mensagens. Dois envios podem chegar juntos, ou um chegar em partes. A aplicação precisa marcar onde cada mensagem termina (capítulo 14).
+- **Fluxo de bytes**: não preserva os limites das mensagens. Dois envios podem chegar juntos, ou um chegar em partes. A aplicação precisa marcar onde cada mensagem termina (capítulo 16).
 
 ### Campos principais
 
@@ -93,7 +93,7 @@ RTT de 30 ms, enlace de 1 Gbps, pacotes de 1.000 bytes:
 
 ---
 
-## 8.5 Abrindo a conexão: três vias
+## 10.5 Abrindo a conexão: três vias
 
 ```
 Cliente                                Servidor
@@ -114,11 +114,11 @@ Cliente                                Servidor
 | Porta fechada | RST |
 | Firewall descartando | Silêncio |
 
-Essa tabela é a base da varredura de portas (capítulo 16).
+Essa tabela é a base da varredura de portas (capítulo 20).
 
 ---
 
-## 8.6 Fechando a conexão
+## 10.6 Fechando a conexão
 
 ```
 A → B: FIN      B → A: ACK
@@ -131,7 +131,7 @@ B → A: FIN      A → B: ACK
 
 ---
 
-## 8.7 Dados, perdas e tempo
+## 10.7 Dados, perdas e tempo
 
 ### Exemplo de troca
 
@@ -155,7 +155,7 @@ B → A: ack=1501              (duplicado: ainda falta o 1501)
 
 ---
 
-## 8.8 Sockets: usando o transporte
+## 10.8 Sockets: usando o transporte
 
 O **socket** é a porta de entrada entre o programa e a rede.
 
@@ -185,7 +185,7 @@ Rode o servidor em um terminal e o cliente em outro.
 
 ---
 
-## 8.9 TCP ou UDP?
+## 10.9 TCP ou UDP?
 
 | | TCP | UDP |
 |---|---|---|
@@ -221,4 +221,4 @@ Rode o servidor em um terminal e o cliente em outro.
 
 ---
 
-**Navegação:** ← [7. Roteamento](07-roteamento.md) · [Índice](00-indice.md) · [9. Congestionamento, filas e QUIC](09-congestionamento-filas-e-quic.md) →
+**Navegação:** ← [9. Fundamentos de sistemas](09-fundamentos-de-sistemas.md) · [Índice](00-indice.md) · [11. Congestionamento, filas e QUIC](11-congestionamento-filas-e-quic.md) →

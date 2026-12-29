@@ -1,11 +1,11 @@
-# 12. A vida de uma requisição
+# 14. A vida de uma requisição
 
-**Neste capítulo:** nenhum conceito novo. Juntamos os capítulos 1 a 11 em uma única história.
-**Pré-requisito:** [capítulo 11](11-http-e-a-web.md) e todos os anteriores.
+**Neste capítulo:** nenhum conceito novo. Juntamos os capítulos 1 a 13 em uma única história.
+**Pré-requisito:** [capítulo 13](13-http-e-a-web.md) e todos os anteriores.
 
 ---
 
-## 12.1 O cenário
+## 14.1 O cenário
 
 A Ana abre o notebook, conecta-se ao Wi-Fi e digita `http://loja.exemplo`.
 
@@ -17,15 +17,15 @@ A Ana abre o notebook, conecta-se ao Wi-Fi e digita `http://loja.exemplo`.
 | Resolvedor DNS do provedor | 198.51.100.53 | — |
 | Servidor da loja | 192.0.2.80 | — |
 
-Supomos caches vazios e HTTP sem criptografia, para ver cada passo. A versão com TLS está em 12.6.
+Supomos caches vazios e HTTP sem criptografia, para ver cada passo. A versão com TLS está em 14.6.
 
 ---
 
-## 12.2 Etapa 1: entrar na rede
+## 14.2 Etapa 1: entrar na rede
 
 **Wi-Fi** (cap. 5): o notebook ouve os *beacons*, autentica-se e se associa ao ponto de acesso.
 
-**DHCP** (cap. 6): sem IP, ele grita para todos.
+**DHCP** (cap. 7): sem IP, ele grita para todos.
 
 ```
 Quadro:  N → FF:FF:FF:FF:FF:FF
@@ -42,7 +42,7 @@ Ao fim da troca, o notebook tem:
 
 ---
 
-## 12.3 Etapa 2: descobrir o IP da loja
+## 14.3 Etapa 2: descobrir o IP da loja
 
 O navegador precisa do IP de `loja.exemplo`, então prepara uma consulta DNS para `198.51.100.53`.
 
@@ -59,16 +59,16 @@ Dados:   "A de loja.exemplo?"
 
 > Observe os endereços: o **MAC** é do roteador e o **IP** é do servidor DNS. Entender essa linha é entender metade das redes.
 
-4. **NAT** (cap. 6): o roteador troca a origem para `203.0.113.5:40001`.
-5. **Roteamento** (cap. 7): dentro do provedor, as tabelas vêm do OSPF.
-6. **Resolução** (cap. 10): o resolvedor pergunta à raiz, ao TLD e ao autoritativo.
+4. **NAT** (cap. 7): o roteador troca a origem para `203.0.113.5:40001`.
+5. **Roteamento** (cap. 8): dentro do provedor, as tabelas vêm do OSPF.
+6. **Resolução** (cap. 12): o resolvedor pergunta à raiz, ao TLD e ao autoritativo.
 7. Volta a resposta: `192.0.2.80`. O NAT desfaz a troca.
 
 ---
 
-## 12.4 Etapa 3: conectar
+## 14.4 Etapa 3: conectar
 
-**TCP** (cap. 8):
+**TCP** (cap. 10):
 
 ```
 192.168.0.10:51000 → 192.0.2.80:80   SYN
@@ -81,23 +81,23 @@ Dados:   "A de loja.exemplo?"
 
 ---
 
-## 12.5 Etapa 4: pedir e receber
+## 14.5 Etapa 4: pedir e receber
 
-**HTTP** (cap. 11):
+**HTTP** (cap. 13):
 
 ```http
 GET / HTTP/1.1
 Host: loja.exemplo
 ```
 
-- A resposta vem em vários segmentos. A janela cresce por **partida lenta** (cap. 9).
+- A resposta vem em vários segmentos. A janela cresce por **partida lenta** (cap. 11).
 - O navegador monta o DOM, encontra imagens e scripts e faz novos pedidos, reaproveitando a conexão.
 
 ---
 
-## 12.6 E com HTTPS?
+## 14.6 E com HTTPS?
 
-Entre as etapas 3 e 4 entra o **TLS** (cap. 18), na porta 443:
+Entre as etapas 3 e 4 entra o **TLS** (cap. 21), na porta 443:
 
 1. Cliente e servidor combinam chaves.
 2. O servidor prova sua identidade com um **certificado**.
@@ -107,7 +107,7 @@ Quem observa ainda vê IPs, portas, volumes, horários e, em geral, o nome do si
 
 ---
 
-## 12.7 Quanto tempo leva?
+## 14.7 Quanto tempo leva?
 
 RTT de 40 ms até a loja e 10 ms até o DNS, com a resposta já no cache do resolvedor:
 
@@ -123,7 +123,7 @@ São três viagens até a loja antes do primeiro byte. Isso explica o valor das 
 
 ---
 
-## 12.8 Diagnóstico na mesma ordem
+## 14.8 Diagnóstico na mesma ordem
 
 Quando "a Internet não funciona", siga as etapas:
 
@@ -137,23 +137,23 @@ Quando "a Internet não funciona", siga as etapas:
 | A porta responde? | `nc -vz loja.exemplo 443` | Firewall, serviço fora do ar |
 | A aplicação responde? | `curl -v https://loja.exemplo` | TLS, servidor |
 
-**A primeira resposta "não" aponta a camada do problema.**
+**A primeira resposta "não" aponta a camada do problema.** O capítulo 17 transforma esta tabela em um método completo.
 
 ---
 
-## 12.9 A mesma viagem, vista por um atacante
+## 14.9 A mesma viagem, vista por um atacante
 
 Em cada etapa alguém confiou em algo sem verificar:
 
 | Etapa | Confiança cega | Capítulo |
 |---|---|---|
-| Wi-Fi | O nome da rede é verdadeiro | 16, 18 |
-| DHCP | Quem respondeu é o servidor legítimo | 16 |
-| ARP | Quem respondeu é o roteador | 16 |
-| DNS | A resposta é autêntica | 10, 16 |
-| BGP | O vizinho anuncia a verdade | 7 |
-| HTTP | Ninguém lê nem altera no caminho | 18 |
-| Aplicação | O usuário envia só o esperado | 20 a 24 |
+| Wi-Fi | O nome da rede é verdadeiro | 20, 21 |
+| DHCP | Quem respondeu é o servidor legítimo | 7, 20 |
+| ARP | Quem respondeu é o roteador | 7, 20 |
+| DNS | A resposta é autêntica | 12, 20 |
+| BGP | O vizinho anuncia a verdade | 8, 20 |
+| HTTP | Ninguém lê nem altera no caminho | 21 |
+| Aplicação | O usuário envia só o esperado | 25 a 31 |
 
 Esta tabela é o mapa do restante do livro.
 
@@ -183,4 +183,4 @@ Esta tabela é o mapa do restante do livro.
 
 ---
 
-**Navegação:** ← [11. HTTP e a Web](11-http-e-a-web.md) · [Índice](00-indice.md) · [13. Captura de tráfego](13-captura-de-trafego.md) →
+**Navegação:** ← [13. HTTP e a Web](13-http-e-a-web.md) · [Índice](00-indice.md) · [15. Captura de tráfego](15-captura-de-trafego.md) →

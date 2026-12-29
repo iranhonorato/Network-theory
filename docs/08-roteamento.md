@@ -1,11 +1,11 @@
-# 7. Roteamento
+# 8. Roteamento
 
 **Neste capítulo:** como os roteadores descobrem os caminhos sem que ninguém os configure um a um.
-**Pré-requisito:** [capítulo 6](06-ip-e-enderecamento.md). Lá, a tabela de encaminhamento já estava pronta. Agora vemos **quem a preenche**.
+**Pré-requisito:** [capítulo 7](07-dhcp-arp-nat-e-icmp.md). No [capítulo 6](06-ip-e-enderecamento.md), a tabela de encaminhamento já estava pronta. Agora vemos **quem a preenche**.
 
 ---
 
-## 7.1 A rede como um grafo
+## 8.1 A rede como um grafo
 
 - Roteadores são **nós**, enlaces são **arestas** e cada enlace tem um **custo**.
 - O custo pode representar atraso, preço ou o inverso da capacidade.
@@ -25,7 +25,7 @@ De A até C: direto custa 5; por B e D custa 2 + 1 + 1 = **4**. O caminho com ma
 
 ---
 
-## 7.2 Estado de enlace: todos com o mapa
+## 8.2 Estado de enlace: todos com o mapa
 
 1. Cada roteador mede o custo até os vizinhos.
 2. Anuncia essa informação a **todos** da rede (*flooding*).
@@ -43,7 +43,7 @@ A cada passo, confirma-se o nó mais próximo ainda não confirmado e atualizam-
 
 ---
 
-## 7.3 Vetor de distância: perguntar aos vizinhos
+## 8.3 Vetor de distância: perguntar aos vizinhos
 
 - Cada roteador conhece só os vizinhos e a tabela que eles anunciam.
 - Regra de **Bellman-Ford**: "minha distância até X é a menor soma entre o custo até um vizinho e a distância **dele** até X".
@@ -66,7 +66,7 @@ A cada passo, confirma-se o nó mais próximo ainda não confirmado e atualizam-
 
 ---
 
-## 7.4 Sistemas autônomos
+## 8.4 Sistemas autônomos
 
 - A Internet é grande demais, e cada organização quer decidir as próprias regras.
 - **Sistema autônomo (AS)**: conjunto de redes sob uma mesma administração, com um número (ASN).
@@ -82,7 +82,7 @@ A cada passo, confirma-se o nó mais próximo ainda não confirmado e atualizam-
 
 ---
 
-## 7.5 BGP: a cola da Internet
+## 8.5 BGP: a cola da Internet
 
 Cada AS anuncia aos vizinhos: "eu alcanço este prefixo, por este caminho".
 
@@ -119,7 +119,7 @@ AS-PATH: 64500 64496 64511
 
 ---
 
-## 7.6 SDN: separar o cérebro dos músculos
+## 8.6 SDN: separar o cérebro dos músculos
 
 - **Tradicional**: cada roteador calcula as próprias rotas.
 - **SDN** (*redes definidas por software*): um **controlador** central calcula e programa os equipamentos.
@@ -145,7 +145,7 @@ AS-PATH: 64500 64496 64511
 
 ---
 
-## 7.7 Gerência de rede
+## 8.7 Gerência de rede
 
 - **SNMP**: consulta contadores e recebe alertas dos equipamentos. Use a **versão 3**; as versões 1 e 2c não cifram nada.
 - **NETCONF/YANG**: configuração estruturada e automatizável.
@@ -161,7 +161,7 @@ AS-PATH: 64500 64496 64511
 
 ## Exercícios
 
-1. No grafo de 7.1, o enlace B–D passa a custar 10. Qual é o melhor caminho de A a D?
+1. No grafo de 8.1, o enlace B–D passa a custar 10. Qual é o melhor caminho de A a D?
 2. Por que o BGP não usa simplesmente o caminho mais rápido?
 3. Um atacante anuncia `203.0.113.0/25` e a vítima anuncia `203.0.113.0/24`. Para onde vai o tráfego de `203.0.113.9`?
 
@@ -176,4 +176,4 @@ AS-PATH: 64500 64496 64511
 
 ---
 
-**Navegação:** ← [6. IP e endereçamento](06-ip-e-enderecamento.md) · [Índice](00-indice.md) · [8. Transporte: UDP e TCP](08-transporte-udp-e-tcp.md) →
+**Navegação:** ← [7. DHCP, ARP/NDP, NAT e ICMP](07-dhcp-arp-nat-e-icmp.md) · [Índice](00-indice.md) · [9. Fundamentos de sistemas](09-fundamentos-de-sistemas.md) →

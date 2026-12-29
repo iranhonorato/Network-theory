@@ -1,11 +1,11 @@
-# 10. DNS: os nomes da Internet
+# 12. DNS: os nomes da Internet
 
 **Neste capítulo:** como `loja.exemplo` vira um endereço IP, e por que isso importa para a segurança.
-**Pré-requisito:** [capítulo 9](09-congestionamento-filas-e-quic.md). O transporte está completo. Entramos na camada de aplicação pelo serviço que quase todas as outras usam primeiro.
+**Pré-requisito:** [capítulo 11](11-congestionamento-filas-e-quic.md). O transporte está completo. Entramos na camada de aplicação pelo serviço que quase todas as outras usam primeiro.
 
 ---
 
-## 10.1 Para que serve
+## 12.1 Para que serve
 
 - Pessoas lembram nomes; roteadores usam números.
 - O **DNS** é um **banco de dados distribuído** e hierárquico, consultado normalmente por **UDP, porta 53**. Usa TCP para respostas grandes.
@@ -22,7 +22,7 @@ Seria um ponto único de falha, distante de muita gente, sobrecarregado e imposs
 
 ---
 
-## 10.2 A hierarquia
+## 12.2 A hierarquia
 
 ```
                  . (raiz)
@@ -34,14 +34,14 @@ Seria um ponto único de falha, distante de muita gente, sobrecarregado e imposs
         www                              ← subdomínio
 ```
 
-- **Raiz**: 13 identidades de servidor (A a M), replicadas em centenas de locais por *anycast* (capítulo 7).
+- **Raiz**: 13 identidades de servidor (A a M), replicadas em centenas de locais por *anycast* (capítulo 8).
 - **TLD**: responsáveis por `.com`, `.br` etc. No Brasil, o **Registro.br**.
 - **Autoritativo**: tem a resposta oficial de um domínio.
 - **Resolvedor** (ou recursivo): faz o trabalho por você. Pode ser o do provedor ou um público, como `1.1.1.1`.
 
 ---
 
-## 10.3 Uma consulta passo a passo
+## 12.3 Uma consulta passo a passo
 
 ```
 notebook → resolvedor: "IP de www.exemplo.com?"
@@ -62,7 +62,7 @@ resolvedor → notebook: "203.0.113.80"
 
 ---
 
-## 10.4 Tipos de registro
+## 12.4 Tipos de registro
 
 | Tipo | Conteúdo | Exemplo |
 |---|---|---|
@@ -85,14 +85,14 @@ dig +trace example.com        # o caminho desde a raiz
 
 ---
 
-## 10.5 Fragilidades
+## 12.5 Fragilidades
 
 ### Respostas sem prova de origem
 
 - No DNS clássico, o resolvedor aceita a primeira resposta que **pareça** corresponder: mesmo identificador de 16 bits, mesma porta.
 - **Envenenamento de cache**: o atacante responde antes do servidor real e o dado falso fica guardado para todos os usuários.
 - O **ataque de Kaminsky** (2008) mostrou como envenenar um domínio inteiro.
-- Correção parcial: **porta de origem aleatória**. O atacante precisa acertar o identificador **e** a porta. Detalhes no capítulo 16.
+- Correção parcial: **porta de origem aleatória**. O atacante precisa acertar o identificador **e** a porta. Detalhes no capítulo 20.
 
 ### Falta de privacidade
 
@@ -100,7 +100,7 @@ dig +trace example.com        # o caminho desde a raiz
 
 ---
 
-## 10.6 Defesas
+## 12.6 Defesas
 
 | Mecanismo | Protege | Não protege |
 |---|---|---|
@@ -119,7 +119,7 @@ dig +trace example.com        # o caminho desde a raiz
 
 ---
 
-## 10.7 E-mail: um cliente do DNS
+## 12.7 E-mail: um cliente do DNS
 
 1. O servidor da Ana consulta o **MX** do domínio de destino.
 2. Entrega a mensagem por **SMTP**.
@@ -157,4 +157,4 @@ O SMTP original aceita **qualquer remetente** declarado. Três registros TXT aju
 
 ---
 
-**Navegação:** ← [9. Congestionamento, filas e QUIC](09-congestionamento-filas-e-quic.md) · [Índice](00-indice.md) · [11. HTTP e a Web](11-http-e-a-web.md) →
+**Navegação:** ← [11. Congestionamento, filas e QUIC](11-congestionamento-filas-e-quic.md) · [Índice](00-indice.md) · [13. HTTP e a Web](13-http-e-a-web.md) →

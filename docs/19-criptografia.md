@@ -1,11 +1,11 @@
-# 17. Criptografia
+# 19. Criptografia
 
 **Neste capítulo:** as ferramentas matemáticas que permitem conversar com segurança em uma rede hostil.
-**Pré-requisito:** [capítulo 16](16-ataques-a-rede.md). Vimos que o atacante pode ler, alterar e falsificar. Cada ferramenta aqui responde a um desses poderes.
+**Pré-requisito:** [capítulo 18](18-fundamentos-de-seguranca.md). Quem ataca uma rede pode **ler**, **alterar** e **falsificar** mensagens. Cada ferramenta aqui responde a um desses poderes. No próximo capítulo, você verá quais ataques elas bloqueiam e quais não.
 
 ---
 
-## 17.1 Visão geral
+## 19.1 Visão geral
 
 | Necessidade | Ferramenta |
 |---|---|
@@ -22,7 +22,7 @@ O sistema deve ser seguro mesmo que tudo seja público, **menos a chave**. Desco
 
 ---
 
-## 17.2 Primeiros passos: cifras simples
+## 19.2 Primeiros passos: cifras simples
 
 ### César e substituição
 
@@ -44,7 +44,7 @@ XOR     11011101    → aplicar a chave de novo recupera o texto
 
 ---
 
-## 17.3 Criptografia simétrica
+## 19.3 Criptografia simétrica
 
 Uma **mesma chave** cifra e decifra. É muito rápida.
 
@@ -81,7 +81,7 @@ Uma **mesma chave** cifra e decifra. É muito rápida.
 
 ---
 
-## 17.4 O problema da chave
+## 19.4 O problema da chave
 
 Como combinar uma chave com um site que você nunca visitou, se todos escutam?
 
@@ -103,7 +103,7 @@ Com números pequenos (só para ilustrar), `p = 23` e `g = 5`:
 
 ---
 
-## 17.5 Criptografia de chave pública
+## 19.5 Criptografia de chave pública
 
 Cada pessoa tem um **par** de chaves:
 
@@ -123,7 +123,7 @@ Cada pessoa tem um **par** de chaves:
 
 ---
 
-## 17.6 Hash
+## 19.6 Hash
 
 Transforma qualquer dado em uma impressão digital de tamanho fixo.
 
@@ -136,11 +136,12 @@ Transforma qualquer dado em uma impressão digital de tamanho fixo.
 | MD5, SHA-1 | Quebrados para colisões; não use em segurança |
 | SHA-256, SHA-3, BLAKE2 | Bons |
 
-- Pelo paradoxo do aniversário (capítulo 16), achar uma colisão em um hash de *n* bits custa cerca de 2^(n/2). Daí os 256 bits.
+- **Paradoxo do aniversário:** com 23 pessoas, a chance de duas fazerem aniversário no mesmo dia passa de 50%. Há poucas pessoas, mas muitos **pares**.
+- Pelo mesmo motivo, achar uma colisão em um hash de *n* bits custa cerca de 2^(n/2), e não 2^n. Daí os 256 bits.
 
 ---
 
-## 17.7 MAC e assinatura
+## 19.7 MAC e assinatura
 
 Um hash sozinho não protege contra um adversário: ele altera a mensagem **e recalcula** o hash.
 
@@ -167,7 +168,7 @@ print(valida(b"pagar 900 para bob", etiqueta))    # False
 
 ---
 
-## 17.8 Certificados e PKI
+## 19.8 Certificados e PKI
 
 **Pergunta:** como saber que a chave pública é mesmo da loja?
 
@@ -188,19 +189,19 @@ AC raiz (já instalada no sistema)
 
 ### Limites
 
-- Qualquer AC confiável pode emitir para qualquer nome. Por isso existem os registros públicos de **transparência de certificados** e o registro CAA (capítulo 10).
+- Qualquer AC confiável pode emitir para qualquer nome. Por isso existem os registros públicos de **transparência de certificados** e o registro CAA (capítulo 12).
 - O cadeado prova que você fala com **aquele domínio**. Não prova que o dono é honesto. Sites de golpe também têm certificado.
 
 ---
 
-## 17.9 Aleatoriedade
+## 19.9 Aleatoriedade
 
 - Chaves previsíveis anulam qualquer algoritmo.
 - Use geradores **criptográficos**: em Python, `secrets`, nunca `random`.
 
 ---
 
-## 17.10 Regras práticas
+## 19.10 Regras práticas
 
 - **Não invente** algoritmos nem protocolos.
 - Use bibliotecas de alto nível (libsodium, Tink).
@@ -234,4 +235,4 @@ AC raiz (já instalada no sistema)
 
 ---
 
-**Navegação:** ← [16. Ataques à rede](16-ataques-a-rede.md) · [Índice](00-indice.md) · [18. TLS, VPN e Wi-Fi seguro](18-tls-vpn-e-wifi-seguro.md) →
+**Navegação:** ← [18. Fundamentos de segurança](18-fundamentos-de-seguranca.md) · [Índice](00-indice.md) · [20. Ataques à rede](20-ataques-a-rede.md) →

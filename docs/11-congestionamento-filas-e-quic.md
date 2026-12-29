@@ -1,11 +1,11 @@
-# 9. Congestionamento, filas e QUIC
+# 11. Congestionamento, filas e QUIC
 
 **Neste capítulo:** como milhões de conexões dividem a rede sem travá-la, e por que filas grandes demais são ruins.
-**Pré-requisito:** [capítulo 8](08-transporte-udp-e-tcp.md). O controle de fluxo protege o receptor. Falta proteger **a rede no meio**.
+**Pré-requisito:** [capítulo 10](10-transporte-udp-e-tcp.md). O controle de fluxo protege o receptor. Falta proteger **a rede no meio**.
 
 ---
 
-## 9.1 O problema
+## 11.1 O problema
 
 - Muitos emissores rápidos demais → filas cheias → perdas → retransmissões → ainda mais tráfego.
 - No limite, a rede trabalha muito e entrega pouco: o **colapso por congestionamento**, que ocorreu de fato na Internet em 1986.
@@ -19,7 +19,7 @@
 
 ---
 
-## 9.2 Como o TCP regula a velocidade
+## 11.2 Como o TCP regula a velocidade
 
 A **janela de congestionamento** (`cwnd`) limita os dados em trânsito:
 
@@ -57,7 +57,7 @@ cwnd
 
 ---
 
-## 9.3 Algoritmos modernos
+## 11.3 Algoritmos modernos
 
 - **CUBIC**: padrão no Linux. Após uma perda, volta rápido até perto do nível anterior e então avança com cautela.
 - **BBR**: estima a vazão do gargalo e o RTT mínimo, em vez de esperar pela perda.
@@ -68,7 +68,7 @@ sysctl net.ipv4.tcp_congestion_control    # algoritmo em uso no Linux
 
 ---
 
-## 9.4 Bufferbloat: quando a fila vira o problema
+## 11.4 Bufferbloat: quando a fila vira o problema
 
 - Memória é barata, então os equipamentos ganharam filas enormes. Parecia bom: menos perdas.
 - Só que o TCP baseado em perda **só freia quando perde**. Ele enche a fila inteira antes disso.
@@ -98,7 +98,7 @@ O `ping`, que era de 10 ms, passa de 400 ms durante um envio de arquivos.
 
 ---
 
-## 9.5 Escalonamento: quem sai primeiro?
+## 11.5 Escalonamento: quem sai primeiro?
 
 - **FIFO**: por ordem de chegada. Simples; um download atrapalha todos.
 - **Prioridade**: voz antes de arquivos. Pode deixar a classe baixa sem atendimento.
@@ -109,7 +109,7 @@ O `ping`, que era de 10 ms, passa de 400 ms durante um envio de arquivos.
 
 ---
 
-## 9.6 QUIC: o transporte repensado
+## 11.6 QUIC: o transporte repensado
 
 ### Limites do TCP com TLS
 
@@ -123,7 +123,7 @@ O `ping`, que era de 10 ms, passa de 400 ms durante um envio de arquivos.
 - Une transporte e criptografia: **1 RTT** para começar, ou **0 RTT** ao retomar uma conversa.
 - **Fluxos independentes**: a perda em um não trava os outros.
 - **Identificador de conexão**: troque do Wi-Fi para o 4G sem reconectar.
-- É a base do **HTTP/3** (capítulo 11).
+- É a base do **HTTP/3** (capítulo 13).
 
 > **Cuidado com o 0-RTT.** Os dados do primeiro envio podem ser **repetidos** por um atacante. Só servem para operações sem efeito, como uma leitura.
 
@@ -153,4 +153,4 @@ O `ping`, que era de 10 ms, passa de 400 ms durante um envio de arquivos.
 
 ---
 
-**Navegação:** ← [8. Transporte: UDP e TCP](08-transporte-udp-e-tcp.md) · [Índice](00-indice.md) · [10. DNS: os nomes da Internet](10-dns.md) →
+**Navegação:** ← [10. Transporte: UDP e TCP](10-transporte-udp-e-tcp.md) · [Índice](00-indice.md) · [12. DNS](12-dns.md) →

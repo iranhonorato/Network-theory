@@ -1,11 +1,13 @@
-# 21. Autenticação e sessões
+# 26. Autenticação e sessões
 
 **Neste capítulo:** provar quem é o usuário e lembrar disso com segurança.
-**Pré-requisito:** [capítulo 20](20-seguranca-web-fundamentos.md). É o primeiro elo da corrente de controle de acesso.
+**Pré-requisito:** [capítulo 25](25-seguranca-web-fundamentos.md). É o primeiro elo da corrente de controle de acesso. Aqui a pergunta é só **quem é você**. O que cada um **pode fazer** é autorização, no próximo capítulo.
+
+Este capítulo olha o login de uma **aplicação**. As contas de funcionários, administradores e serviços estão no [capítulo 23](23-identidade-e-endpoints.md).
 
 ---
 
-## 21.1 Fatores de autenticação
+## 26.1 Fatores de autenticação
 
 - Algo que você **sabe**: senha.
 - Algo que você **tem**: celular, chave física.
@@ -20,11 +22,11 @@
 | Notificação no celular | Pouco | Risco de aprovar por cansaço |
 | **Chave física ou passkey** (WebAuthn) | **Sim** | A credencial está ligada ao domínio verdadeiro |
 
-- **Passkeys** usam assinatura digital (capítulo 17). O site guarda apenas a chave pública, inútil para quem a roubar.
+- **Passkeys** usam assinatura digital (capítulo 19). O site guarda apenas a chave pública, inútil para quem a roubar.
 
 ---
 
-## 21.2 Ataques ao login
+## 26.2 Ataques ao login
 
 ### Adivinhação
 
@@ -59,7 +61,7 @@ Em caso de erro, **negue**. É o princípio do padrão seguro.
 
 ---
 
-## 21.3 Guardando senhas
+## 26.3 Guardando senhas
 
 ### A evolução dos erros
 
@@ -96,7 +98,7 @@ Em um projeto real, prefira a função pronta do seu framework, que também guar
 
 ---
 
-## 21.4 Boas políticas
+## 26.4 Boas políticas
 
 - **Comprimento** importa mais que símbolos obrigatórios. Aceite frases longas.
 - Compare com listas de senhas **vazadas**.
@@ -122,9 +124,9 @@ Perguntas como "nome do animal" são senhas fracas, muitas vezes públicas em re
 
 ---
 
-## 21.5 Sessões
+## 26.5 Sessões
 
-O HTTP não tem memória (capítulo 11). Após o login, um **token** representa o usuário em cada pedido.
+O HTTP não tem memória (capítulo 13). Após o login, um **token** representa o usuário em cada pedido.
 
 > É a pulseira de um show. Na entrada conferem seu documento; lá dentro, só a pulseira. Quem a rouba entra no seu lugar.
 
@@ -142,13 +144,13 @@ O HTTP não tem memória (capítulo 11). Após o login, um **token** representa 
 
 ---
 
-## 21.6 Ataques à sessão
+## 26.6 Ataques à sessão
 
 | Ataque | Como | Defesa |
 |---|---|---|
 | **Previsão** | Token sequencial ou derivado do usuário | Aleatório, 128 bits ou mais |
 | **Roubo na rede** | HTTP sem cifra | HTTPS e `Secure` |
-| **Roubo por XSS** | Script lê o cookie | `HttpOnly` e capítulo 24 |
+| **Roubo por XSS** | Script lê o cookie | `HttpOnly` e capítulo 29 |
 | **Vazamento** | Token na URL vai para históricos e registros | Nunca o coloque na URL |
 | **Fixação** | O atacante impõe um token **antes** do login | Gerar **novo** token ao entrar |
 | **Sessão eterna** | Token antigo ainda vale | Expiração |
@@ -169,7 +171,7 @@ Decodificando o Base64: `user=ana;data=2026-12-28`. Basta trocar o nome.
 
 ---
 
-## 21.7 Cookie bem configurado
+## 26.7 Cookie bem configurado
 
 ```http
 Set-Cookie: __Host-sessao=9f8e...; Path=/; Secure; HttpOnly; SameSite=Lax
@@ -211,4 +213,4 @@ Set-Cookie: __Host-sessao=9f8e...; Path=/; Secure; HttpOnly; SameSite=Lax
 
 ---
 
-**Navegação:** ← [20. Segurança Web: fundamentos](20-seguranca-web-fundamentos.md) · [Índice](00-indice.md) · [22. Autorização e falhas de lógica](22-autorizacao-e-logica.md) →
+**Navegação:** ← [25. Segurança Web: fundamentos](25-seguranca-web-fundamentos.md) · [Índice](00-indice.md) · [27. Autorização e falhas de lógica](27-autorizacao-e-logica.md) →

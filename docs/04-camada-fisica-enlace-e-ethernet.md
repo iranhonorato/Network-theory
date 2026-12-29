@@ -54,7 +54,7 @@ Ela é implementada principalmente na **placa de rede** (NIC).
 - **Checksum**: soma dos dados. Usado em IP, TCP e UDP.
 - **CRC**: resto de uma divisão polinomial. Detecta bem erros em sequência. Usado em Ethernet e Wi-Fi.
 
-> **Atenção.** Esses códigos protegem contra **acidentes**, não contra **ataques**. Quem altera o quadro pode recalcular o CRC. Contra adulteração proposital usamos MACs criptográficos (capítulo 17).
+> **Atenção.** Esses códigos protegem contra **acidentes**, não contra **ataques**. Quem altera o quadro pode recalcular o CRC. Contra adulteração proposital usamos MACs criptográficos (capítulo 19).
 
 ---
 
@@ -118,7 +118,7 @@ A Ethernet não confirma o recebimento. Quadros com erro são descartados em sil
 | TV | 3 |
 | roteador | 8 |
 
-Ninguém precisa configurar nada. O preço é que **o switch acredita no endereço de origem que recebe**. O capítulo 16 mostra como isso é explorado.
+Ninguém precisa configurar nada. O preço é que **o switch acredita no endereço de origem que recebe**. O capítulo 20 mostra como isso é explorado.
 
 ### Laços e Spanning Tree
 
@@ -139,6 +139,7 @@ roteador → notebook: "192.168.0.1 está em AA:BB:CC:00:00:01"
 - A resposta fica guardada na **tabela ARP** por um tempo.
 - No Linux: `ip neigh`.
 - O ARP **não verifica** quem responde. Guarde essa fraqueza.
+- O capítulo 7 volta ao ARP e mostra o equivalente no IPv6.
 
 ### Destino fora da rede local
 
@@ -155,7 +156,7 @@ roteador → notebook: "192.168.0.1 está em AA:BB:CC:00:00:01"
   - VLAN 10: funcionários
   - VLAN 20: visitantes
   - VLAN 30: câmeras
-- Para passar de uma à outra é preciso um roteador, e ali se aplicam regras. VLAN é uma das ferramentas básicas de **segmentação** (capítulo 19).
+- Para passar de uma à outra é preciso um roteador, e ali se aplicam regras. VLAN é uma das ferramentas básicas de **segmentação** (capítulo 22).
 
 ---
 

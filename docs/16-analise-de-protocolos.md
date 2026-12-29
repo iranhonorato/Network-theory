@@ -1,11 +1,11 @@
-# 14. Análise de protocolos
+# 16. Análise de protocolos
 
 **Neste capítulo:** olhar para bytes desconhecidos e descobrir o que significam.
-**Pré-requisito:** [capítulo 13](13-captura-de-trafego.md). Já sabemos capturar. Agora vamos interpretar.
+**Pré-requisito:** [capítulo 15](15-captura-de-trafego.md). Já sabemos capturar. Agora vamos interpretar.
 
 ---
 
-## 14.1 Um modelo de três camadas para análise
+## 16.1 Um modelo de três camadas para análise
 
 Para estudar o protocolo de **um aplicativo**, James Forshaw propõe um modelo mais simples que o TCP/IP:
 
@@ -31,7 +31,7 @@ O HTTP virou apenas o **caminhão**. Pergunte sempre: qual camada carrega o sign
 
 ---
 
-## 14.2 Blocos de construção: protocolos binários
+## 16.2 Blocos de construção: protocolos binários
 
 ### Números e ordem dos bytes
 
@@ -46,7 +46,7 @@ Ler na ordem errada transforma 1000 em 3.892.510.720.
 
 ### Com e sem sinal
 
-- O byte `FF` vale 255 sem sinal e −1 com sinal. Confundir os dois é uma fonte clássica de falhas (capítulo 25).
+- O byte `FF` vale 255 sem sinal e −1 com sinal. Confundir os dois é uma fonte clássica de falhas (capítulo 30).
 
 ### Bits como flags
 
@@ -68,16 +68,16 @@ Ler na ordem errada transforma 1000 em 3.892.510.720.
 
 ---
 
-## 14.3 Blocos de construção: protocolos de texto
+## 16.3 Blocos de construção: protocolos de texto
 
 - Fáceis de ler e depurar: HTTP, SMTP.
 - Estruturas comuns: **JSON**, **XML**, pares `chave: valor`.
 - Binário dentro de texto: **hexadecimal** (dobra o tamanho) ou **Base64** (aumenta cerca de um terço).
-- Risco típico: **injeção**, quando um dado contém caracteres que o protocolo interpreta como comando (capítulo 23).
+- Risco típico: **injeção**, quando um dado contém caracteres que o protocolo interpreta como comando (capítulo 28).
 
 ---
 
-## 14.4 Estudo de caso: um chat desconhecido
+## 16.4 Estudo de caso: um chat desconhecido
 
 Exemplo do livro de Forshaw, com o aplicativo de estudo *SuperFunkyChat*. Estes são os primeiros bytes que o cliente envia:
 
@@ -162,7 +162,7 @@ A hipótese se confirma. O formato é:
 
 ---
 
-## 14.5 O método, em geral
+## 16.5 O método, em geral
 
 1. **Gere tráfego variado**: entre, saia, envie mensagens curtas e longas.
 2. **Mude uma coisa por vez** e compare as capturas.
@@ -173,7 +173,7 @@ A hipótese se confirma. O formato é:
 
 ---
 
-## 14.6 Da análise à segurança
+## 16.6 Da análise à segurança
 
 Conhecendo o formato, surgem as perguntas certas:
 
@@ -189,7 +189,7 @@ Testar essas perguntas só no **seu** servidor de laboratório é um ótimo exer
 
 ---
 
-## 14.7 Quando o tráfego não basta
+## 16.7 Quando o tráfego não basta
 
 - **Engenharia reversa estática**: ler o programa sem executá-lo. Ferramentas: Ghidra, IDA; para .NET, ILSpy; para Java, descompiladores.
 - **Engenharia reversa dinâmica**: executar com um depurador e observar.
@@ -223,4 +223,4 @@ Testar essas perguntas só no **seu** servidor de laboratório é um ótimo exer
 
 ---
 
-**Navegação:** ← [13. Captura de tráfego](13-captura-de-trafego.md) · [Índice](00-indice.md) · [15. Fundamentos de segurança](15-fundamentos-de-seguranca.md) →
+**Navegação:** ← [15. Captura de tráfego](15-captura-de-trafego.md) · [Índice](00-indice.md) · [17. Operação e diagnóstico](17-operacao-e-diagnostico.md) →

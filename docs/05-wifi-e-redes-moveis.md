@@ -29,7 +29,7 @@ A escuta, acha o canal livre e transmite. C faz o mesmo. Os sinais colidem no me
 - **SSID**: o nome da rede. **BSSID**: o MAC do AP.
 - **Associação**: o aparelho ouve os anúncios (*beacons*), escolhe um AP, autentica-se e se associa.
 
-> O nome da rede **não prova nada**. Qualquer pessoa pode criar um AP chamado "Cafeteria". Isso é um *evil twin*, assunto do capítulo 16.
+> O nome da rede **não prova nada**. Qualquer pessoa pode criar um AP chamado "Cafeteria". Isso é um *evil twin*, assunto do capítulo 20.
 
 ### Bandas
 
@@ -140,7 +140,7 @@ Quanto mais perto de zero, melhor.
 
 ## 5.7 Efeito nas camadas de cima
 
-- Perdas no rádio podem parecer **congestionamento** para o TCP, que então desacelera sem necessidade (capítulo 9).
+- Perdas no rádio podem parecer **congestionamento** para o TCP, que então desacelera sem necessidade (capítulo 11).
 - O Wi-Fi atenua isso com retransmissões locais. O preço é o aumento do **jitter**.
 
 ---

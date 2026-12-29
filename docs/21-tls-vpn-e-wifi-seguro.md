@@ -1,11 +1,11 @@
-# 18. TLS, VPN e Wi-Fi seguro
+# 21. TLS, VPN e Wi-Fi seguro
 
-**Neste capítulo:** as ferramentas do capítulo anterior montadas em protocolos reais.
-**Pré-requisito:** [capítulo 17](17-criptografia.md). Você precisa de: AEAD, Diffie–Hellman, assinatura e certificado.
+**Neste capítulo:** as ferramentas de criptografia montadas em protocolos reais.
+**Pré-requisito:** [capítulo 19](19-criptografia.md). Você precisa de: AEAD, Diffie–Hellman, assinatura e certificado. O [capítulo 20](20-ataques-a-rede.md) mostrou os ataques que estes protocolos precisam barrar.
 
 ---
 
-## 18.1 Em qual camada proteger?
+## 21.1 Em qual camada proteger?
 
 | Camada | Protocolo | Protege |
 |---|---|---|
@@ -20,7 +20,7 @@
 
 ---
 
-## 18.2 TLS: a base do HTTPS
+## 21.2 TLS: a base do HTTPS
 
 Oferece **sigilo**, **integridade** e **autenticação do servidor**. "SSL" é o nome antigo.
 
@@ -67,7 +67,7 @@ Os livros-base detalham versões anteriores, com troca de chaves por RSA. Ela fo
 
 ---
 
-## 18.3 HTTPS na prática
+## 21.3 HTTPS na prática
 
 1. Obtenha um certificado. O **Let's Encrypt** é gratuito e automatizado (protocolo ACME).
 2. **Redirecione** HTTP para HTTPS.
@@ -94,7 +94,7 @@ openssl s_client -connect example.com:443 -servername example.com </dev/null | o
 
 ---
 
-## 18.4 VPN
+## 21.4 VPN
 
 Cria um **túnel** cifrado sobre uma rede não confiável.
 
@@ -126,7 +126,7 @@ Cria um **túnel** cifrado sobre uma rede não confiável.
 
 ---
 
-## 18.5 SSH
+## 21.5 SSH
 
 - Acesso remoto cifrado, porta 22.
 - Na primeira conexão, mostra a **impressão digital** do servidor. Confira por outro canal. Se ela mudar sem motivo, investigue.
@@ -141,7 +141,7 @@ Depois, desative o login por senha e o login direto do `root`.
 
 ---
 
-## 18.6 Wi-Fi seguro
+## 21.6 Wi-Fi seguro
 
 | Padrão | Situação | Motivo |
 |---|---|---|
@@ -151,7 +151,7 @@ Depois, desative o login por senha e o login direto do `root`.
 | **WPA2** (AES-CCMP) | Aceitável | Senha fraca pode ser testada **offline** |
 | **WPA3** (SAE) | Recomendado | Resiste a testes offline; tem sigilo futuro |
 
-O WEP é a lição do capítulo 17 em ação: o algoritmo nem sempre falha, mas o **uso** dele sim.
+O WEP é a lição do capítulo 19 em ação: o algoritmo nem sempre falha, mas o **uso** dele sim.
 
 ### Handshake de quatro vias (WPA2)
 
@@ -178,11 +178,11 @@ Esconder o SSID e filtrar MACs quase não ajudam: ambos podem ser observados no 
 
 ---
 
-## 18.7 E-mail seguro
+## 21.7 E-mail seguro
 
 - **TLS entre servidores**: protege cada trecho, mas cada servidor lê a mensagem.
 - **PGP** e **S/MIME**: ponta a ponta. A mensagem é cifrada com uma chave simétrica, e esta com a chave pública do destinatário (modelo híbrido).
-- Pouco usados por serem difíceis: o princípio da aceitação psicológica na prática (capítulo 15).
+- Pouco usados por serem difíceis: o princípio da aceitação psicológica na prática (capítulo 18).
 
 ---
 
@@ -210,4 +210,4 @@ Esconder o SSID e filtrar MACs quase não ajudam: ambos podem ser observados no 
 
 ---
 
-**Navegação:** ← [17. Criptografia](17-criptografia.md) · [Índice](00-indice.md) · [19. Firewalls, detecção e arquitetura de defesa](19-firewalls-e-deteccao.md) →
+**Navegação:** ← [20. Ataques à rede](20-ataques-a-rede.md) · [Índice](00-indice.md) · [22. Firewalls, detecção e arquitetura de defesa](22-firewalls-e-deteccao.md) →

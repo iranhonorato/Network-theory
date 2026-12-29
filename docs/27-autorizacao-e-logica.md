@@ -1,11 +1,11 @@
-# 22. Autorização e falhas de lógica
+# 27. Autorização e falhas de lógica
 
 **Neste capítulo:** decidir o que cada um pode fazer, e os erros que nenhum scanner entende.
-**Pré-requisito:** [capítulo 21](21-autenticacao-e-sessoes.md). Já sabemos **quem** é o usuário. Falta decidir **o que ele pode**.
+**Pré-requisito:** [capítulo 26](26-autenticacao-e-sessoes.md). Já sabemos **quem** é o usuário. Falta decidir **o que ele pode**.
 
 ---
 
-## 22.1 Três tipos de violação
+## 27.1 Três tipos de violação
 
 - **Vertical**: usuário comum faz algo de administrador.
 - **Horizontal**: a Ana vê os dados do Bob, que tem o mesmo nível.
@@ -13,7 +13,7 @@
 
 ---
 
-## 22.2 A falha mais comum: IDOR
+## 27.2 A falha mais comum: IDOR
 
 *Insecure Direct Object Reference*: usar o identificador recebido sem conferir o dono.
 
@@ -38,7 +38,7 @@ if pedido is None:
 
 ---
 
-## 22.3 Outros erros de controle de acesso
+## 27.3 Outros erros de controle de acesso
 
 | Erro | Exemplo |
 |---|---|
@@ -61,7 +61,7 @@ usuario.atualizar(**{k: v for k, v in dados_recebidos.items() if k in PERMITIDOS
 
 ---
 
-## 22.4 Travessia de diretório
+## 27.4 Travessia de diretório
 
 O usuário escolhe um arquivo e escapa da pasta prevista.
 
@@ -88,13 +88,13 @@ def caminho_seguro(nome: str) -> Path:
     return alvo
 ```
 
-4. Apagar `../` do texto: frágil, como vimos no capítulo 20.
+4. Apagar `../` do texto: frágil, como vimos no capítulo 25.
 
 E sempre: o processo da aplicação roda com **poucos privilégios** no sistema.
 
 ---
 
-## 22.5 Projetando a autorização
+## 27.5 Projetando a autorização
 
 ### Modelos
 
@@ -123,7 +123,7 @@ Teste principalmente os **✗**. É neles que está a segurança.
 
 ---
 
-## 22.6 Falhas de lógica
+## 27.6 Falhas de lógica
 
 O código faz o que foi programado, mas a **suposição** por trás dele está errada. Não há padrão técnico a procurar, e por isso scanners não as veem.
 
@@ -174,7 +174,7 @@ WHERE id = 7 AND saldo >= 100;
 
 ---
 
-## 22.7 Como evitar falhas de lógica
+## 27.7 Como evitar falhas de lógica
 
 - **Escreva as suposições.** "Suponho que o valor é positivo." Depois tente quebrá-las.
 - Pergunte, para cada etapa: e se vier **fora de ordem**? Duas vezes? Ao mesmo tempo? Sem um campo? Com valor negativo, zero ou enorme?
@@ -207,4 +207,4 @@ WHERE id = 7 AND saldo >= 100;
 
 ---
 
-**Navegação:** ← [21. Autenticação e sessões](21-autenticacao-e-sessoes.md) · [Índice](00-indice.md) · [23. Injeção](23-injecao.md) →
+**Navegação:** ← [26. Autenticação e sessões](26-autenticacao-e-sessoes.md) · [Índice](00-indice.md) · [28. Injeção](28-injecao.md) →

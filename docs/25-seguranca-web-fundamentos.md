@@ -1,11 +1,11 @@
-# 20. Segurança Web: fundamentos
+# 25. Segurança Web: fundamentos
 
 **Neste capítulo:** por que aplicações Web são difíceis de proteger e como pensar sobre elas.
-**Pré-requisito:** [capítulo 19](19-firewalls-e-deteccao.md). O firewall libera a porta 443. A partir daqui, **a própria aplicação** é a fronteira. Tenha à mão o [capítulo 11](11-http-e-a-web.md).
+**Pré-requisito:** [capítulo 24](24-defesa-operacional.md). A rede está protegida e vigiada, mas o firewall libera a porta 443. A partir daqui, **a própria aplicação** é a fronteira. Tenha à mão o [capítulo 13](13-http-e-a-web.md).
 
 ---
 
-## 20.1 O problema central
+## 25.1 O problema central
 
 > **O usuário pode enviar qualquer coisa.**
 
@@ -43,18 +43,38 @@ curl -d "produto=42&preco=1.00" https://loja.exemplo/comprar
 
 ---
 
-## 20.2 Defesas centrais
+## 25.2 Defesas centrais
 
-1. **Controlar o acesso**: autenticação, sessão, autorização (capítulos 21 e 22).
-2. **Tratar a entrada**: capítulos 23 e 24.
+1. **Controlar o acesso**: autenticação, sessão, autorização (capítulos 26 e 27).
+2. **Tratar a entrada**: capítulos 28 e 29.
 3. **Reagir ao ataque**: erros discretos, registros, alertas.
-4. **Administrar a aplicação** com segurança (capítulo 26).
+4. **Administrar a aplicação** com segurança (capítulos 31 a 33).
 
 As três partes do controle de acesso são **uma corrente**. Uma falha em qualquer elo derruba o conjunto.
 
+### Autenticação não é autorização
+
+| | Autenticação | Autorização |
+|---|---|---|
+| Pergunta | **Quem** é você? | **O que** você pode fazer? |
+| Quando | No login, e de novo em ações sensíveis | Em **cada** pedido |
+| Exemplo de falha | Entrar na conta da Ana | Entrar como Bob e ler o pedido da Ana |
+| Resposta HTTP típica | 401 | 403, ou 404 para não revelar que existe |
+| Capítulo | 26 | 27 |
+
+### Como estudar esta parte
+
+Os próximos capítulos seguem uma ordem: identidade → permissão → entrada de dados → navegador → software por baixo → engenharia e operação. Em cada falha, estude sempre o par **vulnerabilidade e mitigação**:
+
+1. Qual suposição está errada?
+2. O que o atacante ganha?
+3. Qual correção elimina a **causa**?
+4. Qual segunda barreira limita o dano?
+5. Que teste ou registro mostraria o problema?
+
 ---
 
-## 20.3 Tratando a entrada
+## 25.3 Tratando a entrada
 
 | Abordagem | Exemplo | Avaliação |
 |---|---|---|
@@ -83,7 +103,7 @@ Regra: **valide na entrada; codifique na saída, conforme o destino.**
 
 ---
 
-## 20.4 A política de mesma origem
+## 25.4 A política de mesma origem
 
 O navegador roda código de muitos sites ao mesmo tempo. O que impede uma página qualquer de ler seu e-mail aberto em outra aba?
 
@@ -101,7 +121,7 @@ O navegador roda código de muitos sites ao mesmo tempo. O que impede uma págin
 - Um script de uma origem **não lê** respostas nem páginas de outra.
 - Mas **pode enviar** alguns pedidos e **incluir** imagens, estilos e scripts de outras.
 
-Essa diferença, **enviar é possível, ler não**, explica o CSRF (capítulo 24).
+Essa diferença, **enviar é possível, ler não**, explica o CSRF (capítulo 29).
 
 ### CORS: abrir uma exceção
 
@@ -116,13 +136,13 @@ Access-Control-Allow-Credentials: true
 
 ---
 
-## 20.5 Conhecendo a superfície de ataque
+## 25.5 Conhecendo a superfície de ataque
 
 Quem defende precisa conhecer a própria aplicação tão bem quanto quem ataca.
 
 ### Mapear
 
-1. **Navegar** por tudo com um proxy ligado (capítulo 13), em cada perfil de usuário.
+1. **Navegar** por tudo com um proxy ligado (capítulo 15), em cada perfil de usuário.
 2. Procurar o que **não tem link**: páginas antigas, `/admin`, cópias `.bak`, documentação de API.
 3. Consultar fontes públicas: buscadores, `robots.txt`, registros de certificados.
 4. Listar os **pontos de entrada**: URL, parâmetros, cookies, cabeçalhos, arquivos, webhooks.
@@ -142,7 +162,7 @@ Quem defende precisa conhecer a própria aplicação tão bem quanto quem ataca.
 
 ---
 
-## 20.6 Ferramentas
+## 25.6 Ferramentas
 
 - **Proxy de interceptação**: Burp Suite, OWASP ZAP, mitmproxy.
 - **Repetidor**: reenviar um pedido alterando um detalhe.
@@ -153,20 +173,20 @@ Scanners acham falhas com sinais claros. São fracos em **lógica** e **autoriza
 
 ---
 
-## 20.7 OWASP Top 10
+## 25.7 OWASP Top 10
 
 Lista de referência dos riscos mais críticos em aplicações Web, revista de tempos em tempos. Os temas centrais e onde aparecem aqui:
 
 | Tema | Capítulo |
 |---|---|
-| Controle de acesso falho | 22 |
-| Falhas criptográficas | 17, 18 |
-| Injeção (inclui XSS) | 23, 24 |
-| Projeto inseguro | 15, 22 |
-| Configuração incorreta | 26 |
-| Componentes e cadeia de fornecimento | 26 |
-| Falhas de autenticação | 21 |
-| Registro e alerta insuficientes | 19, 26 |
+| Controle de acesso falho | 27 |
+| Falhas criptográficas | 19, 21 |
+| Injeção (inclui XSS) | 28, 29 |
+| Projeto inseguro | 18, 27, 35 |
+| Configuração incorreta | 32 |
+| Componentes e cadeia de fornecimento | 31 |
+| Falhas de autenticação | 26 |
+| Registro e alerta insuficientes | 24, 32 |
 
 Use a lista como ponto de partida, não como garantia de segurança.
 
@@ -196,4 +216,4 @@ Use a lista como ponto de partida, não como garantia de segurança.
 
 ---
 
-**Navegação:** ← [19. Firewalls, detecção e arquitetura de defesa](19-firewalls-e-deteccao.md) · [Índice](00-indice.md) · [21. Autenticação e sessões](21-autenticacao-e-sessoes.md) →
+**Navegação:** ← [24. Defesa operacional](24-defesa-operacional.md) · [Índice](00-indice.md) · [26. Autenticação e sessões](26-autenticacao-e-sessoes.md) →

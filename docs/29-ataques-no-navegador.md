@@ -1,11 +1,11 @@
-# 24. Ataques ao usuário: XSS, CSRF e afins
+# 29. Ataques no navegador e na interação com o usuário
 
-**Neste capítulo:** quando o alvo não é o servidor, mas quem usa o site.
-**Pré-requisito:** [capítulo 23](23-injecao.md). O XSS é uma injeção cujo interpretador é o **navegador da vítima**. Reveja a política de mesma origem no [capítulo 20](20-seguranca-web-fundamentos.md).
+**Neste capítulo:** falhas do **site** que se manifestam no navegador ou se aproveitam de uma ação do usuário: XSS, CSRF, clickjacking e outras.
+**Pré-requisito:** [capítulo 28](28-injecao.md). O XSS é uma injeção cujo interpretador é o **navegador da vítima**. A vítima imediata pode ser o usuário, mas a causa e a correção estão na aplicação, e o dano atinge os dois: um XSS na sessão de um administrador compromete o sistema inteiro. Reveja a política de mesma origem no [capítulo 25](25-seguranca-web-fundamentos.md).
 
 ---
 
-## 24.1 XSS: script no site alheio
+## 29.1 XSS: script no site alheio
 
 *Cross-site scripting*: o atacante faz o **seu site** entregar JavaScript dele.
 
@@ -51,7 +51,7 @@ saida.textContent = decodeURIComponent(location.hash.slice(1));
 
 ---
 
-## 24.2 Defesas contra XSS
+## 29.2 Defesas contra XSS
 
 ### 1. Codificar na saída, conforme o contexto
 
@@ -89,7 +89,7 @@ Content-Security-Policy: default-src 'self'; script-src 'nonce-R4nd0m'; object-s
 
 ---
 
-## 24.3 CSRF: pedido forjado
+## 29.3 CSRF: pedido forjado
 
 A vítima está logada na loja e visita um site malicioso:
 
@@ -116,7 +116,7 @@ A vítima está logada na loja e visita um site malicioso:
 | `Lax` | Vai só em navegação de topo por GET (clicar em um link) |
 | `None` | Vai sempre; exige `Secure` |
 
-3. **GET não altera dados** (capítulo 11). Sem isso, `Lax` não protege.
+3. **GET não altera dados** (capítulo 13). Sem isso, `Lax` não protege.
 4. Conferir os cabeçalhos `Origin` ou `Sec-Fetch-Site`.
 5. Pedir a senha de novo em ações críticas.
 
@@ -131,7 +131,7 @@ A vítima está logada na loja e visita um site malicioso:
 
 ---
 
-## 24.4 Clickjacking
+## 29.4 Clickjacking
 
 - O atacante carrega seu site em um quadro **invisível** sobre um botão atraente. A vítima clica em "Ganhe um prêmio" e, na verdade, clica em "Confirmar transferência".
 - **Defesa:**
@@ -144,7 +144,7 @@ Content-Security-Policy: frame-ancestors 'none'
 
 ---
 
-## 24.5 Redirecionamento aberto
+## 29.5 Redirecionamento aberto
 
 ```
 https://loja.exemplo/entrar?voltar=https://loja-falsa.exemplo
@@ -155,14 +155,14 @@ https://loja.exemplo/entrar?voltar=https://loja-falsa.exemplo
 
 ---
 
-## 24.6 Injeção de cabeçalho
+## 29.6 Injeção de cabeçalho
 
 - Se um valor com quebra de linha for parar em um cabeçalho, o atacante pode criar **outros cabeçalhos** ou até outra resposta.
 - **Defesa:** recusar `\r` e `\n`. Frameworks atuais já fazem isso.
 
 ---
 
-## 24.7 Dados deixados no navegador
+## 29.7 Dados deixados no navegador
 
 - `localStorage` é legível por **qualquer script** da origem. Não guarde tokens de sessão nele.
 - Páginas com dados pessoais: `Cache-Control: no-store`.
@@ -170,7 +170,7 @@ https://loja.exemplo/entrar?voltar=https://loja-falsa.exemplo
 
 ---
 
-## 24.8 Cabeçalhos recomendados
+## 29.8 Cabeçalhos recomendados
 
 ```http
 Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
@@ -214,4 +214,4 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 ---
 
-**Navegação:** ← [23. Injeção](23-injecao.md) · [Índice](00-indice.md) · [25. Vulnerabilidades de software](25-vulnerabilidades-de-software.md) →
+**Navegação:** ← [28. Injeção](28-injecao.md) · [Índice](00-indice.md) · [30. Vulnerabilidades de software](30-vulnerabilidades-de-software.md) →

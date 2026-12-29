@@ -1,11 +1,11 @@
-# 11. HTTP e a Web
+# 13. HTTP e a Web
 
 **Neste capítulo:** a conversa entre navegador e servidor. É o vocabulário de toda a Parte V.
-**Pré-requisito:** [capítulo 10](10-dns.md). O nome já virou IP. Agora pedimos a página.
+**Pré-requisito:** [capítulo 12](12-dns.md). O nome já virou IP. Agora pedimos a página.
 
 ---
 
-## 11.1 As peças
+## 13.1 As peças
 
 ### URL
 
@@ -24,7 +24,7 @@ O **fragmento** (`#...`) fica no navegador. Não é enviado ao servidor.
 
 ---
 
-## 11.2 Pedido e resposta
+## 13.2 Pedido e resposta
 
 ```http
 POST /login HTTP/1.1
@@ -50,7 +50,7 @@ Content-Length: 0
 
 ---
 
-## 11.3 Métodos
+## 13.3 Métodos
 
 | Método | Intenção | Seguro* | Idempotente** |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Content-Length: 0
 \* Seguro: não altera nada no servidor.
 \** Idempotente: repetir tem o mesmo efeito que fazer uma vez.
 
-**Regra prática:** GET nunca deve mudar dados. Se `/excluir?id=5` funcionar por GET, basta um link ou uma imagem para disparar a exclusão (capítulo 24).
+**Regra prática:** GET nunca deve mudar dados. Se `/excluir?id=5` funcionar por GET, basta um link ou uma imagem para disparar a exclusão (capítulo 29).
 
 ### REST
 
@@ -72,7 +72,7 @@ Estilo que usa URLs para **recursos** e métodos para **ações**: `GET /pedidos
 
 ---
 
-## 11.4 Códigos de status
+## 13.4 Códigos de status
 
 | Faixa | Significado | Exemplos |
 |---|---|---|
@@ -86,7 +86,7 @@ Estilo que usa URLs para **recursos** e métodos para **ações**: `GET /pedidos
 
 ---
 
-## 11.5 Cookies e sessões
+## 13.5 Cookies e sessões
 
 1. O servidor envia `Set-Cookie: sessao=abc`.
 2. O navegador guarda e devolve `Cookie: sessao=abc` em **todo** pedido àquele site.
@@ -100,11 +100,11 @@ Estilo que usa URLs para **recursos** e métodos para **ações**: `GET /pedidos
 | `Domain` / `Path` | Onde o cookie vale |
 | `Max-Age` | Por quanto tempo |
 
-Quem obtém o cookie de sessão **vira** o usuário. O capítulo 21 trata de protegê-lo.
+Quem obtém o cookie de sessão **vira** o usuário. O capítulo 26 trata de protegê-lo.
 
 ---
 
-## 11.6 Cache, proxies e CDN
+## 13.6 Cache, proxies e CDN
 
 - **Cache do navegador**: `Cache-Control: max-age=3600`.
 - **Validação**: "tenho a versão `ETag: x1`; mudou?" Se não, `304`, sem reenviar o corpo.
@@ -116,7 +116,7 @@ Quem obtém o cookie de sessão **vira** o usuário. O capítulo 21 trata de pro
 
 ---
 
-## 11.7 Evolução do protocolo
+## 13.7 Evolução do protocolo
 
 | Versão | Transporte | Avanço |
 |---|---|---|
@@ -137,7 +137,7 @@ O significado (métodos, códigos, cabeçalhos) é o mesmo em todas.
 
 ---
 
-## 11.8 Dentro do navegador e do servidor
+## 13.8 Dentro do navegador e do servidor
 
 ### Navegador
 
@@ -145,7 +145,7 @@ O significado (métodos, códigos, cabeçalhos) é o mesmo em todas.
 2. Aplica o **CSS**.
 3. Executa o **JavaScript**, que pode ler e alterar o DOM e fazer novos pedidos.
 
-O navegador executa código de desconhecidos o tempo todo. Por isso isola os sites entre si com a **política de mesma origem** (capítulo 20).
+O navegador executa código de desconhecidos o tempo todo. Por isso isola os sites entre si com a **política de mesma origem** (capítulo 25).
 
 ### Servidor
 
@@ -171,7 +171,7 @@ Cada seta é uma fronteira em que dados não confiáveis podem ser mal interpret
 
 ---
 
-## 11.9 Testando
+## 13.9 Testando
 
 ```bash
 curl -v https://example.com/          # mostra pedido e resposta
@@ -208,4 +208,4 @@ No navegador, **F12 → Rede** mostra cada pedido.
 
 ---
 
-**Navegação:** ← [10. DNS: os nomes da Internet](10-dns.md) · [Índice](00-indice.md) · [12. A vida de uma requisição](12-a-vida-de-uma-requisicao.md) →
+**Navegação:** ← [12. DNS](12-dns.md) · [Índice](00-indice.md) · [14. A vida de uma requisição](14-a-vida-de-uma-requisicao.md) →

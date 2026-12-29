@@ -1,11 +1,11 @@
-# 15. Fundamentos de segurança
+# 18. Fundamentos de segurança
 
 **Neste capítulo:** o vocabulário e os princípios que orientam todo o resto.
-**Pré-requisito:** [capítulo 14](14-analise-de-protocolos.md). Terminamos fazendo perguntas de segurança. Agora vamos organizá-las.
+**Pré-requisito:** [capítulo 17](17-operacao-e-diagnostico.md). Já sabemos observar a rede e reconhecer o que é normal. No [capítulo 16](16-analise-de-protocolos.md) surgiram perguntas de segurança. Agora vamos organizá-las.
 
 ---
 
-## 15.1 O que se protege
+## 18.1 O que se protege
 
 ### A tríade CIA
 
@@ -27,7 +27,7 @@
 
 ---
 
-## 15.2 Vocabulário
+## 18.2 Vocabulário
 
 - **Ativo**: o que tem valor. Dados, dinheiro, reputação.
 - **Ameaça**: o que pode causar dano.
@@ -42,7 +42,7 @@
 
 ---
 
-## 15.3 Oito princípios que não envelhecem
+## 18.3 Oito princípios que não envelhecem
 
 Formulados por Saltzer e Schroeder em 1975 e ainda atuais:
 
@@ -68,7 +68,7 @@ Formulados por Saltzer e Schroeder em 1975 e ainda atuais:
 
 ---
 
-## 15.4 Quem ataca e por quê
+## 18.4 Quem ataca e por quê
 
 | Perfil | Motivação | Recursos |
 |---|---|---|
@@ -90,14 +90,14 @@ A maioria dos ataques é **automatizada e oportunista**. "Ninguém teria interes
 
 ---
 
-## 15.5 Os ingredientes de um ataque
+## 18.5 Os ingredientes de um ataque
 
 1. **Reconhecimento**: descobrir máquinas, serviços e pessoas.
 2. **Escuta** (*sniffing*): capturar tráfego.
 3. **Falsificação** (*spoofing*): fingir ser outro.
 4. **Interrupção** (DoS): derrubar um serviço.
 
-Ataques reais **combinam** esses ingredientes. O capítulo 16 detalha cada um.
+Ataques reais **combinam** esses ingredientes. O capítulo 20 detalha cada um.
 
 ### Etapas de uma invasão típica
 
@@ -111,11 +111,13 @@ Cada seta é uma chance de **detectar e interromper**.
 
 - Enganar pessoas costuma ser mais fácil do que quebrar criptografia.
 - Sinais: urgência, autoridade, prêmio, sigilo.
-- Defesa: confirmar por **outro canal** e usar autenticação resistente a phishing (capítulo 21).
+- Defesa: confirmar por **outro canal** e usar autenticação resistente a phishing (capítulo 26).
 
 ---
 
-## 15.6 Modelagem de ameaças
+## 18.6 Modelagem de ameaças
+
+Esta é a introdução. O capítulo 35 aplica a técnica a um sistema inteiro e prioriza os riscos encontrados.
 
 Quatro perguntas:
 
@@ -151,7 +153,7 @@ navegador ║ aplicação ║ banco de dados
 
 ---
 
-## 15.7 Ética e lei
+## 18.7 Ética e lei
 
 - A mesma técnica serve para defender e atacar. A diferença está na **autorização**.
 - Um teste de invasão legítimo tem **escopo**, **prazo** e **permissão por escrito**.
@@ -192,4 +194,4 @@ navegador ║ aplicação ║ banco de dados
 
 ---
 
-**Navegação:** ← [14. Análise de protocolos](14-analise-de-protocolos.md) · [Índice](00-indice.md) · [16. Ataques à rede](16-ataques-a-rede.md) →
+**Navegação:** ← [17. Operação e diagnóstico](17-operacao-e-diagnostico.md) · [Índice](00-indice.md) · [19. Criptografia](19-criptografia.md) →

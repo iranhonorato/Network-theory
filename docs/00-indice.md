@@ -1,6 +1,6 @@
 # Redes e Cibersegurança: do bit à defesa
 
-Um livro de estudo em 26 capítulos curtos. Cada capítulo usa o que foi ensinado no anterior, então **leia em ordem**.
+Um livro de estudo em 35 capítulos curtos. Cada capítulo usa o que foi ensinado no anterior, então **leia em ordem**.
 
 ---
 
@@ -13,7 +13,7 @@ Um livro de estudo em 26 capítulos curtos. Cada capítulo usa o que foi ensinad
 
 **Exemplo que acompanha o livro:** a rede doméstica da Ana e o site `loja.exemplo`.
 
-**Requisitos:** um computador com Linux (ou máquina virtual), Python 3.9 ou mais recente e, a partir do capítulo 13, o Wireshark. Não é preciso saber redes; programação básica ajuda a partir do capítulo 8.
+**Requisitos:** um computador com Linux (ou máquina virtual), Python 3.9 ou mais recente e, a partir do capítulo 15, o Wireshark. Não é preciso saber redes nem Linux: o capítulo 9 traz os fundamentos de sistemas necessários. Programação básica ajuda a partir do capítulo 10.
 
 ---
 
@@ -30,35 +30,49 @@ Um livro de estudo em 26 capítulos curtos. Cada capítulo usa o que foi ensinad
 4. [Camada física, enlace e Ethernet](04-camada-fisica-enlace-e-ethernet.md)
 5. [Wi-Fi e redes móveis](05-wifi-e-redes-moveis.md)
 6. [IP e endereçamento](06-ip-e-enderecamento.md)
-7. [Roteamento](07-roteamento.md)
-8. [Transporte: UDP e TCP](08-transporte-udp-e-tcp.md)
-9. [Congestionamento, filas e QUIC](09-congestionamento-filas-e-quic.md)
-10. [DNS](10-dns.md)
-11. [HTTP e a Web](11-http-e-a-web.md)
-12. [A vida de uma requisição](12-a-vida-de-uma-requisicao.md) (revisão geral)
+7. [DHCP, ARP/NDP, NAT e ICMP](07-dhcp-arp-nat-e-icmp.md)
+8. [Roteamento](08-roteamento.md)
+9. [Fundamentos de sistemas](09-fundamentos-de-sistemas.md)
+10. [Transporte: UDP e TCP](10-transporte-udp-e-tcp.md)
+11. [Congestionamento, filas e QUIC](11-congestionamento-filas-e-quic.md)
+12. [DNS](12-dns.md)
+13. [HTTP e a Web](13-http-e-a-web.md)
+14. [A vida de uma requisição](14-a-vida-de-uma-requisicao.md) (revisão geral)
 
-### Parte III: Observar e entender o tráfego
+### Parte III: Observar, entender e operar
 
-13. [Captura de tráfego](13-captura-de-trafego.md)
-14. [Análise de protocolos](14-analise-de-protocolos.md)
+15. [Captura de tráfego](15-captura-de-trafego.md)
+16. [Análise de protocolos](16-analise-de-protocolos.md)
+17. [Operação e diagnóstico](17-operacao-e-diagnostico.md)
 
-### Parte IV: Segurança de redes
+### Parte IV: Segurança de redes e defesa
 
-15. [Fundamentos de segurança](15-fundamentos-de-seguranca.md)
-16. [Ataques à rede](16-ataques-a-rede.md)
-17. [Criptografia](17-criptografia.md)
-18. [TLS, VPN e Wi-Fi seguro](18-tls-vpn-e-wifi-seguro.md)
-19. [Firewalls, detecção e arquitetura de defesa](19-firewalls-e-deteccao.md)
+18. [Fundamentos de segurança](18-fundamentos-de-seguranca.md)
+19. [Criptografia](19-criptografia.md)
+20. [Ataques à rede](20-ataques-a-rede.md)
+21. [TLS, VPN e Wi-Fi seguro](21-tls-vpn-e-wifi-seguro.md)
+22. [Firewalls, detecção e arquitetura de defesa](22-firewalls-e-deteccao.md)
+23. [Identidade e endpoints](23-identidade-e-endpoints.md)
+24. [Defesa operacional](24-defesa-operacional.md)
 
 ### Parte V: Segurança de aplicações
 
-20. [Segurança Web: fundamentos](20-seguranca-web-fundamentos.md)
-21. [Autenticação e sessões](21-autenticacao-e-sessoes.md)
-22. [Autorização e falhas de lógica](22-autorizacao-e-logica.md)
-23. [Injeção](23-injecao.md)
-24. [Ataques ao usuário: XSS, CSRF e afins](24-ataques-ao-usuario.md)
-25. [Vulnerabilidades de software](25-vulnerabilidades-de-software.md)
-26. [Operação segura e metodologia](26-operacao-segura-e-metodologia.md)
+Autenticação (**quem é você**) e autorização (**o que você pode**) são assuntos diferentes e têm capítulos separados. Cada vulnerabilidade é estudada junto com sua mitigação.
+
+25. [Segurança Web: fundamentos](25-seguranca-web-fundamentos.md)
+26. [Autenticação e sessões](26-autenticacao-e-sessoes.md)
+27. [Autorização e falhas de lógica](27-autorizacao-e-logica.md)
+28. [Injeção](28-injecao.md)
+29. [Ataques no navegador e na interação com o usuário](29-ataques-no-navegador.md)
+30. [Vulnerabilidades de software](30-vulnerabilidades-de-software.md)
+31. [Engenharia de segurança](31-engenharia-de-seguranca.md)
+32. [Operação segura de aplicações](32-operacao-segura-de-aplicacoes.md)
+33. [Gestão de vulnerabilidades e resposta a incidentes](33-gestao-de-vulnerabilidades.md)
+
+### Parte VI: Nuvem, arquitetura e risco
+
+34. [Nuvem e redes híbridas](34-nuvem-e-redes-hibridas.md)
+35. [Arquitetura e risco](35-arquitetura-e-risco.md)
 
 [Glossário](99-glossario.md)
 
@@ -66,7 +80,7 @@ Um livro de estudo em 26 capítulos curtos. Cada capítulo usa o que foi ensinad
 
 ## Uso responsável
 
-As técnicas de ataque estão aqui para que você entenda e construa defesas. Teste **somente** em sistemas seus ou com autorização por escrito. O capítulo 15 indica laboratórios legais.
+As técnicas de ataque estão aqui para que você entenda e construa defesas. Teste **somente** em sistemas seus ou com autorização por escrito. O capítulo 18 indica laboratórios legais.
 
 ---
 

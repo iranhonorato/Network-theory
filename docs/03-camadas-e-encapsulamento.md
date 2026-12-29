@@ -65,13 +65,13 @@ Enlace      [ Ethernet | IP | TCP | GET /index.html | CRC ]
 
 Consequência importante:
 
-- Os endereços de **rede** (IP) valem de ponta a ponta. A exceção é o NAT, no capítulo 6.
+- Os endereços de **rede** (IP) valem de ponta a ponta. A exceção é o NAT, no capítulo 7.
 - Os endereços de **enlace** (MAC) mudam **a cada salto**.
 
 ### Um protocolo dentro de outro
 
-- As camadas podem se empilhar de modos incomuns. Uma **VPN** põe um pacote IP inteiro dentro de outro (capítulo 18).
-- O mesmo truque serve a programas maliciosos: comandos podem viajar disfarçados em pedidos HTTP comuns (capítulo 14).
+- As camadas podem se empilhar de modos incomuns. Uma **VPN** põe um pacote IP inteiro dentro de outro (capítulo 21).
+- O mesmo truque serve a programas maliciosos: comandos podem viajar disfarçados em pedidos HTTP comuns (capítulo 16).
 
 ---
 
@@ -89,7 +89,7 @@ Em um pacote típico de 1.500 bytes sobre Ethernet:
 - O núcleo da Internet é simples: tenta entregar pacotes, sem garantir nada (**melhor esforço**).
 - A inteligência (confiabilidade, criptografia) fica nas **pontas**.
 - **Ganho:** criar uma aplicação nova não exige permissão nem mudanças nos roteadores.
-- **Custo:** os protocolos originais supunham participantes confiáveis. Não havia verificação de identidade nem sigilo. Os capítulos 15 a 19 tratam dessa herança.
+- **Custo:** os protocolos originais supunham participantes confiáveis. Não havia verificação de identidade nem sigilo. Os capítulos 18 a 24 tratam dessa herança.
 
 ---
 

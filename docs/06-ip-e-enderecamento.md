@@ -13,7 +13,7 @@
 ### Duas funções da camada de rede
 
 - **Encaminhar** (*plano de dados*): decidir a saída de **cada pacote**, em nanossegundos.
-- **Rotear** (*plano de controle*): calcular **os caminhos**, em segundos. É o tema do capítulo 7.
+- **Rotear** (*plano de controle*): calcular **os caminhos**, em segundos. É o tema do capítulo 8.
 
 > Encaminhar é escolher a saída em um trevo. Rotear é planejar a viagem no mapa.
 
@@ -108,48 +108,17 @@ ip route get 1.1.1.1     # qual rota seria usada
 |---|---|
 | 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 | Privados; não circulam na Internet |
 | 127.0.0.0/8 | A própria máquina (*loopback*) |
-| 169.254.0.0/16 | Autoatribuído quando o DHCP falha |
-| 100.64.0.0/10 | NAT do provedor (CGNAT) |
+| 169.254.0.0/16 | Autoatribuído quando o DHCP falha (capítulo 7) |
+| 100.64.0.0/10 | NAT do provedor, ou CGNAT (capítulo 7) |
 | 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 | Documentação e exemplos |
 
 ---
 
-## 6.6 DHCP: configuração automática
-
-Quando o notebook da Ana entra na rede:
-
-1. **Discover** (broadcast): "há um servidor DHCP aí?"
-2. **Offer**: "ofereço 192.168.0.10".
-3. **Request**: "quero esse".
-4. **ACK**: "é seu por 24 horas".
-
-- Além do IP, o DHCP entrega **máscara**, **gateway** e **servidor DNS**.
-- Ele também **não é autenticado**. Um servidor DHCP falso pode indicar um gateway ou um DNS malicioso.
-
----
-
-## 6.7 NAT: muitos aparelhos, um IP público
-
-```
-Dentro                      Fora
-192.168.0.10:51000  <->  203.0.113.5:40001
-192.168.0.11:51000  <->  203.0.113.5:40002
-```
-
-- Na saída, o roteador troca IP e porta de origem e anota na tabela.
-- Na volta, consulta a tabela e desfaz a troca.
-- **Vantagem:** economiza endereços IPv4.
-- **Desvantagem:** quem está fora não consegue iniciar conexões. Servidores domésticos exigem **redirecionamento de portas**.
-
-> **NAT não é firewall.** Ele bloqueia entradas por efeito colateral. Não examina o tráfego nem impede que um programa malicioso saia.
-
----
-
-## 6.8 IPv6
+## 6.6 IPv6
 
 - **128 bits**: `2001:db8:0:0:0:0:0:1`, abreviado para `2001:db8::1`.
 - Cabeçalho fixo e mais simples. Sem checksum e sem fragmentação nos roteadores.
-- Não há broadcast; usa **multicast**. O ARP dá lugar à **descoberta de vizinhos** (NDP).
+- Não há broadcast; usa **multicast**. O ARP dá lugar à **descoberta de vizinhos** (NDP), detalhada no capítulo 7.
 - Há endereços de sobra, então o NAT é dispensável.
 - `fe80::/10` são endereços válidos só no enlace local.
 
@@ -162,44 +131,27 @@ Dentro                      Fora
 
 ---
 
-## 6.9 ICMP: os avisos da rede
-
-- **Echo request/reply**: usado pelo `ping`.
-- **Destination unreachable**: rede, host ou porta inalcançável.
-- **Time exceeded**: o TTL chegou a zero.
-
-### Como o traceroute funciona
-
-1. Envia pacotes com TTL = 1. O primeiro roteador descarta e avisa por ICMP.
-2. Repete com TTL = 2, 3, 4… e cada roteador se revela.
-3. Para quando o destino responde.
-
-Bloquear **todo** ICMP é um erro: quebra a descoberta de MTU e dificulta diagnósticos.
-
----
-
 ## Resumo
 
 - IP entrega por melhor esforço, e o endereço de origem não é verificado.
 - CIDR separa rede e host. No encaminhamento, vence o prefixo mais longo.
-- DHCP configura os hosts; NAT compartilha um IP público.
 - IPv6 traz espaço de sobra e precisa da mesma atenção à segurança.
 
 ## Exercícios
 
 1. Quantos hosts cabem em um /27?
 2. `10.0.0.20/28` e `10.0.0.40/28` estão na mesma sub-rede?
-3. O notebook recebeu `169.254.3.7`. O que aconteceu?
+3. A tabela tem `10.0.0.0/8` via A e `10.2.0.0/16` via B. Para onde vai um pacote destinado a `10.2.9.1`?
 
 <details><summary>Respostas</summary>
 
 1. 32 − 2 = 30.
 2. Não. Os blocos são de 16: o primeiro está em 16–31 e o segundo em 32–47.
-3. Não obteve resposta do DHCP e escolheu um endereço local sozinho.
+3. Para B. As duas rotas combinam, e vence o prefixo mais longo.
 </details>
 
 **Fontes:** Kurose & Ross, cap. 4 e §5.6; Tanenbaum, §5.5 e §5.7.
 
 ---
 
-**Navegação:** ← [5. Wi-Fi e redes móveis](05-wifi-e-redes-moveis.md) · [Índice](00-indice.md) · [7. Roteamento](07-roteamento.md) →
+**Navegação:** ← [5. Wi-Fi e redes móveis](05-wifi-e-redes-moveis.md) · [Índice](00-indice.md) · [7. DHCP, ARP/NDP, NAT e ICMP](07-dhcp-arp-nat-e-icmp.md) →

@@ -1,11 +1,11 @@
-# 23. Injeção
+# 28. Injeção
 
 **Neste capítulo:** o que acontece quando **dados** são interpretados como **comandos**.
-**Pré-requisito:** [capítulo 22](22-autorizacao-e-logica.md). Uma injeção permite contornar toda a autorização que acabamos de construir.
+**Pré-requisito:** [capítulo 27](27-autorizacao-e-logica.md). Uma injeção permite contornar toda a autorização que acabamos de construir.
 
 ---
 
-## 23.1 A ideia única por trás de todas
+## 28.1 A ideia única por trás de todas
 
 Um programa monta um texto que **outro programa** vai interpretar: banco, shell, leitor de XML.
 
@@ -15,7 +15,7 @@ A defesa é sempre a mesma: **manter dados e comandos separados**.
 
 ---
 
-## 23.2 Injeção de SQL
+## 28.2 Injeção de SQL
 
 ### O código vulnerável
 
@@ -81,7 +81,7 @@ Escapar aspas à mão é frágil. Não dependa disso.
 
 ---
 
-## 23.3 NoSQL, LDAP e XPath
+## 28.3 NoSQL, LDAP e XPath
 
 A ideia é a mesma em outras linguagens. No MongoDB, com um JSON inesperado:
 
@@ -94,7 +94,7 @@ A ideia é a mesma em outras linguagens. No MongoDB, com um JSON inesperado:
 
 ---
 
-## 23.4 Injeção de comandos do sistema
+## 28.4 Injeção de comandos do sistema
 
 ```python
 import subprocess
@@ -113,7 +113,7 @@ subprocess.run(["ping", "-c", "1", "--", host], timeout=5)
 
 ---
 
-## 23.5 Execução de código
+## 28.5 Execução de código
 
 - **`eval`** e semelhantes com dados do usuário: nunca.
 - **Desserialização insegura**: formatos que recriam **objetos** podem executar código ao serem lidos. Em Python, `pickle`; em Java, a serialização nativa.
@@ -122,7 +122,7 @@ subprocess.run(["ping", "-c", "1", "--", host], timeout=5)
 
 ---
 
-## 23.6 Envio de arquivos
+## 28.6 Envio de arquivos
 
 **Risco:** alguém envia `foto.php`, abre o endereço do arquivo e o servidor o **executa**.
 
@@ -136,7 +136,7 @@ subprocess.run(["ping", "-c", "1", "--", host], timeout=5)
 
 ---
 
-## 23.7 XML
+## 28.7 XML
 
 ### Entidade externa (XXE)
 
@@ -155,7 +155,7 @@ subprocess.run(["ping", "-c", "1", "--", host], timeout=5)
 
 ---
 
-## 23.8 SSRF: usar o servidor como intermediário
+## 28.8 SSRF: usar o servidor como intermediário
 
 A aplicação busca uma URL escolhida pelo usuário, por exemplo, para gerar uma prévia.
 
@@ -175,13 +175,13 @@ url=http://169.254.169.254/latest/meta-data → credenciais da nuvem
 
 ---
 
-## 23.9 Tabela geral
+## 28.9 Tabela geral
 
 | Destino | Caracteres críticos | Defesa principal |
 |---|---|---|
 | SQL | `'` `--` `;` | Parâmetros |
 | Shell | `;` `\|` `$` `` ` `` | Sem shell; lista de argumentos |
-| HTML | `<` `>` `"` `&` | Codificação (capítulo 24) |
+| HTML | `<` `>` `"` `&` | Codificação (capítulo 29) |
 | Caminho | `../` | Referência indireta |
 | XML | `<!DOCTYPE` | Desativar DTD |
 | Cabeçalho HTTP | Quebra de linha | Recusar `\r` e `\n` |
@@ -212,4 +212,4 @@ url=http://169.254.169.254/latest/meta-data → credenciais da nuvem
 
 ---
 
-**Navegação:** ← [22. Autorização e falhas de lógica](22-autorizacao-e-logica.md) · [Índice](00-indice.md) · [24. Ataques ao usuário: XSS, CSRF e afins](24-ataques-ao-usuario.md) →
+**Navegação:** ← [27. Autorização e falhas de lógica](27-autorizacao-e-logica.md) · [Índice](00-indice.md) · [29. Ataques no navegador e na interação com o usuário](29-ataques-no-navegador.md) →
