@@ -1,6 +1,8 @@
 # Redes e Cibersegurança
 
-Livro de estudo em português, com 35 capítulos curtos em Markdown. Começa em "o que é uma rede" e termina em como operar, defender e projetar sistemas com risco conhecido. Cada capítulo usa o que o anterior ensinou.
+Livro de estudo em português, com 35 capítulos em Markdown. Começa em "o que é uma rede" e termina em como operar, defender e projetar sistemas com risco conhecido. Cada capítulo usa o que o anterior ensinou.
+
+A explicação segue uma história: Ana faz cerâmica, Bob programa, e os dois põem no ar a loja `loja.exemplo`. O livro acompanha a rede da casa, os primeiros clientes (Carla e Davi), as primeiras falhas, os ataques e a mudança para a nuvem. Cada capítulo parte de um problema da loja, explica o mecanismo passo a passo e termina com resumo, exercícios respondidos e o problema seguinte.
 
 **[Comece pelo capítulo 1](docs/01-o-que-e-uma-rede.md)** · [Índice](docs/00-indice.md) · [Glossário](docs/99-glossario.md)
 
@@ -71,7 +73,7 @@ Autenticação (**quem é você**) e autorização (**o que você pode**) são a
 ## Como estudar
 
 1. Leia em ordem. No fim de cada capítulo há links para o anterior e o próximo.
-2. Refaça os exemplos no seu computador.
+2. Refaça os exemplos no seu computador. Quando o texto propuser uma pergunta, tente prever a resposta antes de seguir.
 3. Responda aos exercícios antes de abrir as respostas.
 4. Feche com o projeto final, no capítulo 35.
 
@@ -89,7 +91,14 @@ Com pouco tempo, escolha uma trilha:
 
 - Linux, em máquina física ou virtual. Os comandos do livro são para ele.
 - Python 3.9 ou mais recente. Os exemplos usam só a biblioteca padrão.
-- Wireshark, a partir do capítulo 15.
+- Wireshark e tcpdump, a partir do capítulo 15.
+- As ferramentas de rede usadas nos exemplos. Alguns nomes de pacote variam entre distribuições; no Debian e no Ubuntu:
+
+```bash
+sudo apt install iproute2 iputils-ping traceroute mtr-tiny curl dnsutils netcat-openbsd openssl iperf3 iw strace nmap wireshark tcpdump
+```
+
+Use o `nmap` somente no laboratório isolado descrito no capítulo 20.
 
 ## Uso responsável
 

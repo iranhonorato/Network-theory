@@ -1,114 +1,117 @@
 # 30. Vulnerabilidades de software
 
-**Neste capítulo:** o que há por baixo da aplicação. Servidores, bibliotecas e protocolos escritos em C também recebem dados de desconhecidos.
-**Pré-requisito:** [capítulo 29](29-ataques-no-navegador.md) e a análise de protocolos do [capítulo 16](16-analise-de-protocolos.md), em especial os campos de **tamanho**.
+**O que você vai aprender:** por que confiar em um número recebido pode entregar uma máquina, o que as proteções modernas fazem e como encontrar essas falhas antes dos outros.
+**Antes de começar:** campos com tamanho e números com e sem sinal ([capítulo 16](16-analise-de-protocolos.md)). Não é preciso saber C; os trechos são explicados.
 
 ---
 
-## 30.1 Classes de consequência
+## 30.1 Devolva-me 64 mil letras
 
-| Classe | O que permite |
+Em 2014, descobriu-se uma falha na biblioteca OpenSSL, usada em boa parte dos sites HTTPS do mundo. O protocolo tem um recurso para manter a conexão viva: o cliente envia um texto e seu tamanho, e o servidor o devolve. A conversa normal:
+
+```
+cliente:  "devolva estas 5 letras: PEIXE"
+servidor: "PEIXE"
+```
+
+Alguém tentou outra:
+
+```
+cliente:  "devolva estas 64.000 letras: PEIXE"
+servidor: "PEIXE" + 63.995 bytes do que houvesse ao lado, na memória
+```
+
+Ao lado havia senhas, cookies e, em alguns casos, a chave privada do servidor. O **Heartbleed** não quebrou criptografia nenhuma. O programa **acreditou em um tamanho declarado pelo outro lado**, o mesmo erro que evitamos no `if` do capítulo 16.
+
+Falhas assim estão por baixo da aplicação, em servidores e bibliotecas, e permitem coisas de gravidade diferente:
+
+| Consequência | O que permite |
 |---|---|
 | **Execução remota de código** (RCE) | Rodar comandos na máquina. A mais grave |
 | **Vazamento de informação** | Ler memória ou arquivos |
-| **Contorno de autenticação** | Entrar sem credencial |
-| **Contorno de autorização** | Fazer mais do que o permitido |
+| **Contorno de autenticação ou autorização** | Entrar, ou fazer mais do que se pode |
 | **Negação de serviço** | Travar ou esgotar |
 
 ---
 
-## 30.2 Corrupção de memória
+## 30.2 Quando a memória transborda
 
-### Linguagens
-
-- **Sem proteção automática**: C, C++. O programador controla a memória.
-- **Com proteção**: Python, Java, Go, Rust (fora de `unsafe`). Verificam limites.
-- Atenção: um programa em Python pode usar bibliotecas em C.
-
-### Estouro de buffer
+Um programa guarda seus dados na memória, uns ao lado dos outros. Em Python, Java ou Go, a própria linguagem confere cada acesso: ler a posição 20 de uma lista de 16 dá erro. Em **C** e **C++**, essa conferência é responsabilidade do programador, em troca de velocidade e controle. Se ele esquecer, o programa lê ou escreve o que estiver ali.
 
 ```c
 char nome[16];
-strcpy(nome, entrada);      /* não verifica o tamanho */
+strcpy(nome, entrada);      /* copia até o fim da entrada, sem ver se cabe */
 ```
 
-> Despejar um litro em um copo de 200 ml. O excesso molha o que está ao lado. Na memória, "ao lado" pode estar o endereço de retorno da função.
+É despejar um litro em um copo de 200 ml: o resto molha o que está em volta. O que há em volta? Quando uma função é chamada, o programa anota para onde deve **voltar** ao terminar, e essa anotação fica na mesma região:
 
 ```
 [ nome: 16 bytes ][ outras variáveis ][ endereço de retorno ]
-  AAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAA   valor do atacante
+  AAAAAAAAAAAAAAAA AAAAAAAAAAAAAAAAAA   valor escolhido pelo atacante
 ```
 
-Ao terminar, a função "volta" para onde o atacante escolheu.
+Uma entrada longa o bastante cobre o endereço. A função termina e "volta" para onde o atacante mandou. É o **estouro de buffer** (*buffer overflow*), que transforma um campo de texto em controle do programa. A comparação com o copo para aqui: a água se espalha ao acaso, e aqui cada byte cai exatamente onde se quer.
 
-### Outros tipos
+### Variações do mesmo descuido
 
-- **Leitura fora dos limites**: caso do **Heartbleed** (2014). O cliente dizia "devolva estes 64 mil bytes" e enviava um só. O OpenSSL acreditava no **tamanho declarado** e devolvia memória vizinha, com senhas e chaves.
-- **Estouro de inteiro**: em 32 bits, `quantidade * 16` pode dar a volta e resultar em um número pequeno. Aloca-se pouco e copia-se muito.
-- **Sinal trocado**: tamanho −1 passa no teste `n < 100` e vira 4 bilhões ao copiar.
-- **Uso após liberação** (*use-after-free*): usar memória já devolvida ao sistema.
-- **Formato** (*format string*): `printf(entrada)` permite ler e escrever memória. O certo é `printf("%s", entrada)`.
+**Leitura fora dos limites.** O Heartbleed. Nada é sobrescrito, mas segredos saem.
 
-O padrão se repete: **confiar em um tamanho ou número vindo de fora**.
+**Estouro de inteiro.** Um número de 32 bits vai até cerca de 4,29 bilhões e depois **recomeça do zero**, como um odômetro. Um programa recebe a quantidade de itens e reserva `quantidade * 16` bytes. Com 268.435.457 itens, a conta dá 2³² + 16, e sobram **16**. Reserva-se espaço para um item e copiam-se milhões.
+
+**Sinal trocado.** O teste `if (n < 100)` parece prudente. O número chega como −1, passa no teste e, na hora de copiar, é lido sem sinal: 4.294.967.295.
+
+**Uso após liberação** (*use-after-free*). O programa devolve um pedaço de memória e continua a usá-lo. Nesse intervalo, o sistema o entregou a outro dado, talvez controlado pelo atacante.
+
+**Formato.** Em `printf(entrada)`, a função trata a entrada como **instruções de formatação**, algumas das quais leem e até escrevem memória. O certo é `printf("%s", entrada)`. É uma injeção, igual às do capítulo 28.
 
 ---
 
-## 30.3 Mitigações
+## 30.3 Tornar o ataque caro
 
-| Proteção | O que faz | Limite |
-|---|---|---|
-| **DEP/NX** | Memória de dados não executa | ROP reaproveita código já existente |
-| **ASLR** | Embaralha endereços | Um vazamento de memória os revela |
-| **Canário** | Valor antes do endereço de retorno; se mudar, o programa aborta | Não cobre todos os tipos |
-| **CFI** | Restringe desvios de execução | Nem sempre ativo |
+Reescrever décadas de C levará décadas. Enquanto isso, compiladores e sistemas dificultam a exploração. Cada proteção responde a um passo do ataque, e cada uma teve sua resposta:
 
-- Cada uma pode ser contornada **sozinha**. Juntas, encarecem muito o ataque: defesa em profundidade.
-- Elas não corrigem a falha. Costumam transformar uma invasão em uma queda do programa.
-- A solução de raiz é usar linguagens **seguras em memória** no código novo que lida com dados externos.
+- **NX** (ou DEP) impede executar memória de dados. O atacante não pode mais injetar código. Em resposta, passou a encadear pedaços de código **já existentes** no programa, técnica chamada ROP.
+- **ASLR** embaralha os endereços a cada execução. Para encadear pedaços, é preciso saber onde estão. Em resposta, usa-se antes uma falha de **vazamento** que revele um endereço.
+- O **canário** é um valor secreto posto antes do endereço de retorno. Um estouro contínuo o altera, e o programa aborta. Não cobre outros tipos de falha.
+- **CFI** restringe para onde o programa pode desviar. Nem sempre está ativo.
+
+Sozinha, cada uma foi contornada. Juntas, exigem duas ou três falhas combinadas em vez de uma. É a defesa em profundidade. Mas nenhuma **corrige** o erro: costumam converter uma invasão em uma queda do programa, o que é um grande avanço e ainda é uma falha.
 
 ```bash
 gcc -O2 -Wall -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -pie programa.c
 ```
 
----
-
-## 30.4 Esgotamento de recursos
-
-- **Memória**: a mensagem declara 4 GB e o servidor aloca antes de receber.
-  - Defesa: limite máximo; aloque conforme os dados chegam.
-- **Disco**: registros ou envios sem limite.
-- **CPU, por complexidade do algoritmo**:
-  - **ReDoS**: uma expressão regular como `(a+)+$` pode levar tempo exponencial com `aaaaaaaaaaaaaaaaaaaaaaaaaaaa!`.
-  - Colisões em tabelas de hash transformam buscas rápidas em lentas.
-- **Criptografia configurável**: aceitar do cliente o número de repetições de um hash permite pedir bilhões.
-
-Regra: **todo recurso controlado pelo cliente precisa de um teto.**
+A solução de raiz é escrever o que for novo, sobretudo o que lê dados externos, em linguagens **seguras em memória**, como Go e Rust. Lembre também que um programa em Python pode chamar bibliotecas em C por baixo, e herda as falhas delas.
 
 ---
 
-## 30.5 Outras causas frequentes
+## 30.4 Pedir demais
 
-- **Credenciais fixas** no código ou no equipamento.
-- **Erros detalhados** que revelam caminhos, versões e consultas.
-- **Canonicalização**: duas escritas para o mesmo recurso (`/Admin`, `/admin/`, `%61dmin`). O filtro vê uma e o sistema abre a outra.
-- **Conversão de texto**: um caractere Unicode "parecido" vira `'` depois do filtro.
+Nem toda falha invade. Algumas só esgotam, e bastam poucos bytes:
+
+- **Memória.** Uma mensagem declara ter 4 GB, e o servidor os reserva **antes** de receber. Defina um máximo e reserve à medida que os dados chegam.
+- **Processador.** Certas expressões regulares, como `(a+)+$`, testam um número de combinações que **dobra** a cada letra. Com trinta letras `a` seguidas de `!`, são cerca de um bilhão de tentativas. Chama-se **ReDoS**.
+- **Disco.** Registros ou envios sem limite.
+- **Parâmetros escolhidos pelo cliente.** Se ele define quantas repetições terá um hash lento, pedirá um bilhão.
+
+A regra cobre todos os casos: **todo recurso que o cliente controla precisa de um teto.**
+
+Outras causas frequentes completam a lista: senhas fixas no equipamento; mensagens de erro que revelam caminhos e versões; e **duas escritas para o mesmo recurso**. Um filtro bloqueia `/admin`, e o servidor também atende a `/Admin`, `/admin/` e `/%61dmin`. Quem filtra e quem executa precisam enxergar a mesma coisa, a canonicalização do capítulo 25.
 
 ---
 
-## 30.6 Encontrando falhas
+## 30.5 Procurar surpresas
 
-### Fuzzing
+Testes comuns verificam que o programa faz o esperado com entradas normais. As falhas acima moram em entradas que ninguém imaginou. O ***fuzzing*** as gera aos milhares e observa.
 
-Enviar entradas inesperadas em grande quantidade e observar.
+| Tipo | Como gera | Força e limite |
+|---|---|---|
+| **Aleatório** | Bytes quaisquer | Trivial; para na primeira validação |
+| **Por mutação** | Altera exemplos válidos | Passa da entrada e chega mais fundo |
+| **Por geração** | Conhece o formato | Preciso; dá trabalho |
+| **Guiado por cobertura** | Guarda as entradas que alcançam código novo | O mais eficaz: AFL++, libFuzzer |
 
-| Tipo | Como |
-|---|---|
-| **Aleatório** | Bytes quaisquer; simples, mas para logo na validação |
-| **Por mutação** | Altera exemplos válidos |
-| **Por geração** | Conhece o formato e cria variações |
-| **Guiado por cobertura** | Mantém entradas que alcançam código novo: AFL++, libFuzzer |
-
-### Exemplo: um leitor com defeito
+Veja um leitor de mensagens com um defeito e um *fuzzer* por mutação:
 
 ```python
 import random
@@ -138,58 +141,58 @@ for _ in range(5000):
 print(falhas)                           # {'IndexError'}
 ```
 
-- `ValueError` é uma recusa planejada. `IndexError` é o programa sendo **surpreendido**.
-- Em Python, o resultado é uma exceção. Em C, seria uma leitura fora dos limites.
+O teste com `valido` passa, e o programa parece correto. O *fuzzer* troca um byte ao acaso, cinco mil vezes. Quando altera o primeiro, o tamanho passa a mentir. `ValueError` é uma recusa **planejada**; `IndexError` é o programa sendo **surpreendido**. Em Python, a surpresa vira uma exceção. A mesma lógica em C seria o Heartbleed.
 
-### Triagem
+### Encontrei uma falha. E agora?
 
-1. O problema é **reproduzível**? Guarde a entrada.
-2. **Reduza** a entrada ao mínimo.
-3. Use detectores: **AddressSanitizer** (`-fsanitize=address`) aponta o erro no momento exato, e não muito depois.
-4. Avalie: leitura ou **escrita**? O atacante controla o valor?
+Guarde a entrada que a provocou e confirme que se repete. **Reduza-a** ao menor caso que ainda falha, o que quase sempre revela a causa. Em C, use o **AddressSanitizer** (`-fsanitize=address`), que acusa o erro no instante em que ocorre; sem ele, a memória corrompida pode derrubar o programa só muito depois, em um lugar inocente. Avalie a gravidade: é leitura ou **escrita**? O atacante controla o valor? E, corrigida a falha, transforme a entrada em um teste permanente.
 
-### Outras técnicas
-
-- **Análise estática**: examina o código sem executar (Semgrep, CodeQL).
-- **Revisão humana**: siga o dado externo da entrada até o uso perigoso.
-- **Testes**: transforme cada falha corrigida em um teste permanente.
+Outros métodos completam o quadro. A **análise estática** examina o código sem executá-lo (Semgrep, CodeQL). E a **revisão humana** segue o dado externo, da entrada até o uso perigoso, tema do próximo capítulo.
 
 ---
 
-## 30.7 Um leitor de protocolo seguro
+## 30.6 Um leitor em que se pode confiar
 
-- [ ] Todo tamanho comparado com um **máximo** e com o que **realmente** chegou
-- [ ] Contas com tamanhos protegidas contra estouro
-- [ ] Tipos sem sinal para tamanhos
-- [ ] Tempo limite de leitura
-- [ ] Comando desconhecido: recusar
-- [ ] Erro: encerrar de forma limpa e registrar
-- [ ] Processo com poucos privilégios, isolado
-- [ ] Fuzzing na integração contínua
+Antes de escrever código que interpreta dados de desconhecidos:
+
+- [ ] Todo tamanho é comparado a um **máximo** e ao que **realmente** chegou
+- [ ] Contas com tamanhos são protegidas contra estouro
+- [ ] Tamanhos usam tipos sem sinal
+- [ ] Há tempo limite de leitura
+- [ ] Comando desconhecido é recusado
+- [ ] Em caso de erro, encerra de forma limpa e registra
+- [ ] O processo tem poucos privilégios e está isolado
+- [ ] O *fuzzing* roda a cada mudança
 
 ---
 
 ## Resumo
 
-- Muitas falhas graves vêm de confiar em tamanhos recebidos.
-- Mitigações encarecem o ataque, mas não corrigem a causa.
-- Recursos sem limite são convites à negação de serviço.
-- Fuzzing encontra surpresas que testes comuns não procuram.
+- Muitas falhas graves nascem de acreditar em um tamanho ou número recebido.
+- As proteções do sistema encarecem o ataque e não corrigem o erro.
+- Sem tetos, poucos bytes esgotam memória, disco ou processador.
+- *Fuzzing* encontra o que ninguém pensou em testar.
 
 ## Exercícios
 
-1. Corrija a função `ler`.
-2. Por que ASLR perde força se houver um vazamento de memória?
-3. No chat do capítulo 16, o servidor aloca o tamanho declarado, de 4 bytes. Qual o risco?
+1. Corrija a função `ler` para que nunca seja surpreendida. Rode o *fuzzer* de novo.
+2. Com 32 bits, quanto dá 268.435.458 × 16? Por que isso é perigoso?
+3. Por que uma falha que "só vaza um endereço de memória" pode ser parte de um ataque grave?
+4. No chat do capítulo 16, o servidor reserva a memória do tamanho declarado, um campo de 4 bytes. Descreva o ataque e a correção.
 
 <details><summary>Respostas</summary>
 
-1. Antes de acessar, verificar: `if not dados or len(dados) != dados[0] + 2: raise ValueError("tamanho inválido")`.
-2. O endereço vazado revela onde o código foi carregado, e o embaralhamento deixa de esconder.
-3. Até 4 GB por conexão, com esgotamento de memória. Defina um limite, por exemplo, 64 KB.
+1. Antes de acessar: `if not dados or len(dados) != dados[0] + 2: raise ValueError("tamanho inválido")`. O conjunto `falhas` fica vazio.
+2. 2³² + 32, que em 32 bits vira 32. O programa reserva 32 bytes e copia dados de centenas de milhões de itens.
+3. O endereço revela onde o código foi carregado e anula o ASLR, abrindo caminho para explorar uma segunda falha.
+4. Cada conexão declara 4 GB, e poucas delas esgotam a memória. Defina um máximo, por exemplo, 64 KB, e recuse acima disso antes de reservar.
 </details>
 
-**Fontes:** Forshaw, caps. 9 e 10; Stuttard & Pinto, cap. 16. Heartbleed, ReDoS e ferramentas atuais foram complementados.
+## A seguir
+
+Vimos falhas em excesso para que alguém se lembre de todas em uma sexta-feira às 18h, com a promoção começando no sábado. A solução não é memória melhor, e sim um **processo** que não dependa dela.
+
+**Fontes:** Forshaw, caps. 9 e 10; Stuttard & Pinto, cap. 16. Heartbleed (CVE-2014-0160), ReDoS e as ferramentas atuais foram complementados.
 
 ---
 

@@ -1,143 +1,145 @@
 # 32. Operação segura de aplicações
 
-**Neste capítulo:** manter protegida uma aplicação que já está no ar.
-**Pré-requisito:** [capítulo 31](31-engenharia-de-seguranca.md). O código foi revisado e publicado. Um servidor mal configurado ainda pode pôr tudo a perder.
+**O que você vai aprender:** a manter protegida uma aplicação no ar, a organizá-la para que uma falha não entregue tudo e a perceber quando algo saiu do lugar.
+**Antes de começar:** segmentação ([capítulo 22](22-firewalls-e-deteccao.md)), privilégios por camada ([capítulo 23](23-identidade-e-endpoints.md)) e publicação ([capítulo 31](31-engenharia-de-seguranca.md)).
 
 ---
 
-## 32.1 Configuração
+## 32.1 A pasta que ninguém fechou
 
-O programa é tão seguro quanto a sua configuração. Robôs procuram instalações com os valores padrão.
+Um cliente avisa: em `loja.exemplo/backup/` aparece uma lista de arquivos, entre eles `banco-2026-11.sql`. O servidor Web tem um recurso que, na falta de uma página inicial, mostra o conteúdo da pasta. Vinha ligado de fábrica. O código da loja, revisado com cuidado, não tem nada a ver com isso.
+
+Uma aplicação é tão segura quanto a **configuração** ao redor dela, e robôs passam o dia procurando as que ficaram no padrão. O que verificar:
 
 - [ ] Senhas de fábrica trocadas
 - [ ] Listagem de diretórios desligada
 - [ ] Modo de depuração desligado em produção
 - [ ] Páginas de exemplo e funções sem uso removidas
-- [ ] Métodos HTTP desnecessários desligados
-- [ ] Painéis administrativos fora da Internet ou atrás de VPN e MFA
+- [ ] Painéis administrativos fora da Internet, ou atrás de VPN e MFA
 - [ ] Bancos e caches sem acesso público
-- [ ] `.git`, `.env` e backups fora da pasta pública
+- [ ] `.git`, `.env` e cópias de segurança fora da pasta pública
 - [ ] Ambientes de teste protegidos e **sem dados reais**
 - [ ] Armazenamento em nuvem privado por padrão
 
-### Mantenha assim
+O modo de depuração merece destaque. Em alguns frameworks, um erro abre no navegador um console que **executa código**. É ótimo na máquina de Bob; em produção, é um acesso remoto oferecido a todos.
 
-- Descreva a configuração em arquivos versionados e aplique-a por automação.
-- Compare de tempos em tempos o que **está** no ar com o que **deveria** estar. Ajustes manuais de emergência costumam ficar esquecidos.
+Fazer a lista uma vez não basta. Em uma emergência, às 3h, alguém libera uma porta "só por hoje". A configuração se afasta aos poucos do que se pensa que ela é, fenômeno chamado de **desvio** (*drift*). A saída é descrevê-la em **arquivos versionados**, aplicá-la por automação e comparar periodicamente o que **está** no ar com o que **deveria** estar.
 
 ---
 
-## 32.2 Vazamento de informação
+## 32.2 O que o servidor conta aos outros
+
+Um erro da loja mostrava esta página: o caminho completo dos arquivos, a versão do framework, a consulta SQL que falhou. Para Bob, era útil. Para um atacante, era um mapa.
 
 | Fonte | Revela | Correção |
 |---|---|---|
 | `Server`, `X-Powered-By` | Tecnologia e versão | Remover |
-| Pilha de erro | Código, caminhos, consultas | Mensagem genérica com código de referência |
-| Comentários no HTML e *source maps* | Lógica interna | Remover na publicação |
+| Detalhes de erro | Código, caminhos, consultas | Mensagem genérica com um código de referência |
+| Comentários no HTML, *source maps* | Lógica interna | Remover na publicação |
 | Mensagens diferentes | Contas existentes | Unificar (capítulo 26) |
 
+O código de referência concilia as duas necessidades:
+
 ```
-Usuário vê:    "Algo deu errado. Código: 7F3A."
-Registro tem:  7F3A → pilha completa, usuário, horário
+Cliente vê:    "Algo deu errado. Código: 7F3A."
+Registro tem:  7F3A → erro completo, usuário, horário
 ```
 
-- Erros inesperados merecem atenção: muitas vezes são alguém **testando** a aplicação.
-- Esconder detalhes **atrasa** o atacante. Não substitui a correção das falhas.
+Esconder detalhes **atrasa** o atacante; não corrige nada. Mas os próprios erros têm outro valor: um erro inesperado muitas vezes é alguém **testando** a aplicação. Quem os lê com atenção ganha um detector de graça.
 
 ---
 
-## 32.3 Arquitetura em camadas
+## 32.3 Camadas que desconfiam umas das outras
+
+A loja é formada por peças em sequência:
 
 ```
 Internet → CDN/WAF → proxy reverso → aplicação → banco
                                               ↘ cache, filas
 ```
 
-Bem feita, ela **limita o estrago**: tomar uma camada não entrega as outras. Três regras:
+Desenhada assim, ela **parece** protegida em profundidade. Pode não ser. Suponha que a aplicação se conecte ao banco com uma conta que pode tudo, que o banco aceite conexões de qualquer máquina e que todos os servidores usem a mesma senha de administração. Há cinco caixas no desenho, e uma única barreira. O que transforma camadas em defesa são três regras.
 
-### 1. Minimize a confiança
+**Minimizar a confiança.** O banco não deve supor que a aplicação está sempre certa. Dê a ela contas diferentes para tarefas diferentes: leitura de produtos para visitantes, escrita só onde for preciso. Uma injeção na busca encontrará uma conta que só lê produtos.
 
-- O erro comum é o banco confiar cegamente na aplicação. Com uma única conta que pode tudo, uma injeção de SQL alcança **todos** os dados.
-- Dê contas diferentes a tarefas diferentes: leitura para visitantes, escrita só onde for preciso.
+**Separar.** O banco aceita conexões **só** da aplicação, na porta dele. Uma camada não lê os arquivos da outra. Se um sistema atende várias empresas, o identificador do cliente entra em **toda** consulta, pois o vizinho pode ser justamente quem ataca.
 
-### 2. Separe
+**Proteger também o que está atrás.** Atualize todas as máquinas, não só a exposta. E restrinja a **saída**: logo após invadir um servidor, é comum o atacante abrir uma conexão para fora. Se a loja só pode falar com o banco e o serviço de pagamento, ele fica preso, e a tentativa dispara um alarme.
 
-- O banco aceita conexões **só** da aplicação, na porta do banco.
-- Uma camada não lê os arquivos da outra.
-- Em ambientes compartilhados, isole clientes. Confira o cliente em **toda** consulta.
+### Duas proteções mal compreendidas
 
-### 3. Defenda em profundidade
+**"O banco está cifrado."** A cifra em disco protege contra quem leva o **disco**, ou a cópia de segurança. Quando Davi explora um IDOR, a aplicação pede os dados ao banco, que os decifra, e os entrega. Para o banco, foi um pedido legítimo. Pergunte sempre: cifrado **contra quem**?
 
-- Atualize e reforce **todas** as máquinas, não só a exposta.
-- Restrinja a **saída** do servidor. Logo após invadir, muitos atacantes abrem uma conexão para fora ou varrem a DMZ.
-- Dados cifrados em disco protegem contra o roubo do disco ou do backup. **Não** protegem contra um pedido que a aplicação aceita como legítimo: ela mesma decifra e entrega.
-- **WAF** ganha tempo até a correção. Não é a correção: ele é genérico e não entende a lógica da sua aplicação.
+**"Temos um WAF."** Ele compara pedidos com padrões de ataque e bloqueia os conhecidos. É valioso nas horas entre a descoberta de uma falha e a correção. Mas é genérico: não sabe que o pedido 1001 não é de Davi, e o texto de um ataque pode ser reescrito de muitas formas. Ele **compra tempo**. O erro é gastar esse tempo em outra coisa.
 
 ---
 
 ## 32.4 Observar a aplicação
 
-| Atividade | Pergunta | Exemplo |
-|---|---|---|
-| **Registros** | O que aconteceu? | Cada pedido, com horário, URL e código de resposta |
-| **Métricas** | Está normal? | Tempo de resposta do servidor e do banco |
-| **Relato de erros** | O que quebrou? | Exceções agrupadas, com contagem |
+O capítulo 17 apresentou logs e métricas, e o 24, seu uso em investigações. Na aplicação, três instrumentos se complementam. Os **registros** dizem o que aconteceu com cada pedido. As **métricas** dizem se o conjunto está normal. O **relato de erros** agrupa exceções iguais e conta: "este erro ocorreu 412 vezes desde a publicação das 15h", o que costuma apontar a causa sozinho.
 
-Além da saúde, vigie sinais de abuso:
+Além da saúde, procure sinais de **abuso**, que um monitoramento comum ignora porque o site continua rápido:
 
-- respostas 403 e 404 em sequência da mesma sessão;
-- falhas de validação em campos que o usuário comum não altera;
-- exportações ou consultas muito acima do normal.
+- muitos 403 e 404 seguidos na mesma sessão: alguém percorre números de pedidos;
+- falhas de validação em campos que o cliente não altera pela tela;
+- exportações ou consultas muito acima do normal para aquela conta.
 
-Envie esses eventos ao sistema central do capítulo 24.
+Envie esses eventos ao sistema central, onde podem ser cruzados com os da rede.
 
 ---
 
-## 32.5 Continuar no ar
+## 32.5 Continuar de pé
 
-- **Limites** em tudo: taxa, tamanho, tempo, quantidade.
-- **CDN, cache e filas** absorvem picos, legítimos ou não.
-- **Degrade com elegância**: se a recomendação de produtos falhar, a compra continua.
-- **Backup** automático, com restauração testada (capítulo 24).
-- Certificados e domínios com renovação automática e aviso de vencimento.
+Uma loja divulga a peça da Ana, e o acesso cresce vinte vezes em dez minutos. Não é ataque; é sucesso. O servidor não sabe a diferença, e as defesas são as mesmas.
+
+Primeiro, **limites** em tudo: taxa, tamanho, tempo, quantidade. Um sistema sem limites não atende mais gente; atende mal a todos até parar. Depois, **absorver**: a CDN entrega as imagens, o cache evita refazer a mesma consulta mil vezes, e uma **fila** recebe tarefas demoradas, como enviar e-mails, para execução posterior.
+
+Por fim, **degradar com elegância**. O serviço que sugere "peças parecidas" caiu? A página do vaso deve abrir sem as sugestões. Decidir com antecedência o que é **essencial** (ver e comprar) e o que é acessório (sugerir, avaliar) define se um problema pequeno derruba a loja inteira. O capítulo 35 aprofunda a ideia.
 
 ---
 
-## 32.6 Rotina
+## 32.6 Uma rotina possível
 
 | Quando | O quê |
 |---|---|
-| **Sempre** | Alertas, renovação automática, backup |
-| **A cada publicação** | Teste rápido, comparação de erros antes e depois |
-| **Semanal** | Novos avisos de vulnerabilidade |
-| **Mensal** | Atualizações, contas e acessos sem uso |
-| **Semestral** | Restauração completa, exercício de incidente, troca de segredos |
+| **Sempre, automático** | Alertas, renovação de certificados, cópias de segurança |
+| **A cada publicação** | Teste rápido por fora; comparar erros antes e depois |
+| **Toda semana** | Novos avisos de vulnerabilidade |
+| **Todo mês** | Atualizações; contas e acessos sem uso; desvio de configuração |
+| **Todo semestre** | Restauração completa, exercício de incidente, troca de segredos |
 
-As frequências são um ponto de partida. Ajuste-as ao seu risco.
+As frequências são um ponto de partida para uma equipe pequena; ajuste-as ao seu risco. O critério é que caibam na semana real das pessoas. Uma rotina modesta e cumprida protege mais que uma perfeita e abandonada em março.
 
 ---
 
 ## Resumo
 
-- Configuração padrão é um convite. Automatize e verifique a sua.
-- Camadas só ajudam se cada uma desconfiar da outra e tiver credencial própria.
-- Cifrar dados não protege contra um pedido aceito pela aplicação.
-- Registros, métricas e erros mostram problemas antes dos clientes.
+- Configurações de fábrica são um convite. Descreva a sua em arquivos e verifique se ela se mantém.
+- Camadas só protegem se tiverem credenciais e regras próprias.
+- Cifra em disco protege o disco, não o pedido que a aplicação aceita.
+- O WAF compra tempo; a correção resolve.
+- Limites e degradação planejada mantêm o essencial funcionando.
 
 ## Exercícios
 
-1. O WAF bloqueou um ataque de SQL. A falha está corrigida?
-2. Aplicação e banco rodam na mesma máquina, com o mesmo usuário. O que se perde?
-3. O banco é cifrado em disco. Um atacante usa um IDOR para ler pedidos. A cifra ajuda?
+1. O WAF bloqueou um ataque de injeção de SQL. A falha está corrigida? O que o bloqueio lhe informa de útil?
+2. Aplicação e banco rodam na mesma máquina, com o mesmo usuário. Que barreiras deixam de existir?
+3. Para cada situação, diga se a cifra do banco em disco ajuda: (a) uma cópia de segurança é furtada; (b) um IDOR; (c) o disco velho é vendido; (d) uma injeção de SQL.
+4. Classifique como essencial ou acessório na loja: busca, pagamento, avaliações, login, "vistos recentemente". O que a página deve fazer quando cada acessório falha?
 
 <details><summary>Respostas</summary>
 
-1. Não. Outra variação pode passar. Corrija a consulta.
-2. O isolamento. Uma falha na aplicação alcança os arquivos do banco, e vice-versa.
-3. Não. A aplicação decifra os dados antes de responder. A correção é conferir o dono.
+1. Não. Outra variação pode passar. Mas ele mostra que alguém está tentando e em qual parâmetro: comece a correção por ali.
+2. As permissões de arquivo entre os dois, a separação de rede e a chance de o banco recusar algo. Uma falha na aplicação alcança os arquivos do banco diretamente.
+3. (a) Sim, se a cópia também estiver cifrada e a chave não estiver junto. (b) Não. (c) Sim. (d) Não.
+4. Essenciais: pagamento e login; a busca, quase sempre. Acessórios: avaliações e "vistos recentemente", cujo espaço deve ser omitido ou trocado por um aviso discreto, com um tempo limite curto.
 </details>
 
-**Fontes:** Stuttard & Pinto, cap. 15 (vazamento de informação), cap. 17 (arquitetura em camadas) e cap. 18 (configuração do servidor); McDonald, cap. 5 (observação após a publicação), cap. 12 (vazamento), cap. 14 (configuração) e cap. 17 (picos de tráfego). A rotina e o controle de desvios de configuração foram complementados.
+## A seguir
+
+Mesmo com tudo isso, novas falhas aparecerão, no código de Bob ou no dos outros. Segunda-feira, um verificador automático entrega um relatório com quatrocentos itens "críticos". Por onde se começa?
+
+**Fontes:** Stuttard & Pinto, cap. 15 (vazamento de informação), cap. 17 (arquitetura em camadas) e cap. 18 (configuração do servidor); McDonald, cap. 5 (observação após a publicação), cap. 12 (vazamento), cap. 14 (configuração) e cap. 17 (picos de tráfego). A rotina, o desvio de configuração e a degradação foram complementados.
 
 ---
 

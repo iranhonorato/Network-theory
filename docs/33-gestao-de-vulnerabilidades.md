@@ -1,116 +1,115 @@
 # 33. Gestão de vulnerabilidades e resposta a incidentes
 
-**Neste capítulo:** achar falhas com método, decidir o que corrigir primeiro e agir quando uma delas foi explorada.
-**Pré-requisito:** [capítulo 32](32-operacao-segura-de-aplicacoes.md). A aplicação está no ar e observada. Novas falhas vão aparecer; a diferença está em como você lida com elas.
+**O que você vai aprender:** a procurar falhas com método, a decidir o que corrigir primeiro e a descobrir se alguém chegou antes de você.
+**Antes de começar:** risco como probabilidade e impacto ([capítulo 18](18-fundamentos-de-seguranca.md)), investigação ([capítulo 24](24-defesa-operacional.md)) e as falhas dos capítulos 25 a 32.
 
 ---
 
-## 33.1 O ciclo
+## 33.1 Quatrocentos itens críticos
+
+O relatório tem quatrocentas linhas, todas em vermelho. Bob pode começar pela primeira e ir até o fim, o que levaria meses, ou fechar o arquivo, o que é mais comum. Nenhuma das duas funciona, e nenhuma ferramenta decide por ele. O que falta é um ciclo:
 
 ```
 inventariar → descobrir → priorizar → corrigir → verificar → aprender
 ```
 
-- Comece pelo **inventário**. Não se corrige o que não se sabe que existe.
-- Cada item precisa de um **dono**.
+Ele começa pelo **inventário**, porque não se corrige o que não se sabe que existe, e cada item precisa de um **dono**. Boa parte dos incidentes começa em um servidor do qual ninguém se lembrava.
 
-### Fontes de descoberta
+A descoberta usa várias fontes, e cada uma tem um ponto cego:
 
 | Fonte | Encontra bem | Costuma perder |
 |---|---|---|
-| Verificador de dependências | Falhas conhecidas (CVE) | Falhas do seu código |
-| Scanner de rede ou Web | Configuração, versões antigas | Lógica e autorização |
-| Revisão de código | Causa raiz | Problemas de ambiente |
+| Verificador de dependências | Falhas públicas em bibliotecas | Falhas do seu código |
+| *Scanner* de rede ou Web | Configuração, versões antigas | Lógica e autorização |
+| Revisão de código | A causa raiz | Problemas do ambiente |
 | Teste de invasão | Falhas combinadas | O que ficou fora do escopo |
-| Pesquisadores externos | O inesperado | — |
-| Incidentes | O que já doeu | — |
+| Pesquisadores externos | O inesperado | Depende de quem aparecer |
+
+O relatório de Bob veio da primeira e da segunda. Nenhuma das quatrocentas linhas menciona o IDOR do capítulo 27. **O que o relatório não diz também é informação.**
 
 ---
 
-## 33.2 Metodologia de avaliação
+## 33.2 Procurar com método
 
-Um roteiro para testar **a sua própria** aplicação ou uma com autorização escrita.
-
-### Antes
-
-- Escopo, datas, contatos de emergência e o que é **proibido** (por exemplo, DoS).
-
-### Passos
+Para cobrir o ponto cego, Bob testa a própria loja. Sem roteiro, testaria o que lembra. Com um, percorre todas as áreas. (Só em sistema próprio ou com autorização escrita, definindo antes o escopo, as datas, os contatos e o que é **proibido**, como derrubar o serviço.)
 
 1. **Mapear** conteúdo, funções e tecnologias (cap. 25).
-2. **Controles no cliente**: alterar campos ocultos e pular validações (cap. 25).
+2. **Controles no cliente**: alterar campos ocultos, pular validações (cap. 25).
 3. **Autenticação**: enumeração, limites, recuperação (cap. 26).
 4. **Sessão**: aleatoriedade, fixação, encerramento (cap. 26).
-5. **Autorização**: repetir pedidos de um usuário com a sessão de outro (cap. 27).
-6. **Lógica**: ordem, repetição, valores extremos, concorrência (cap. 27).
+5. **Autorização**: repetir os pedidos de um usuário com a sessão de outro (cap. 27).
+6. **Lógica**: ordem, repetição, valores extremos, simultaneidade (cap. 27).
 7. **Entradas**: SQL, comandos, caminhos, XML, SSRF (caps. 27 e 28).
-8. **Navegador**: XSS, CSRF, clickjacking, cabeçalhos (cap. 29).
-9. **APIs**: objetos, funções, limites e versões antigas (cap. 31).
-10. **Infraestrutura**: portas, TLS, versões, configuração, isolamento entre clientes (caps. 20, 21 e 32).
-11. **Relatar**.
+8. **Navegador**: XSS, CSRF, *clickjacking*, cabeçalhos (cap. 29).
+9. **APIs**: objetos, funções, limites, versões antigas (cap. 31).
+10. **Infraestrutura**: portas, TLS, versões, configuração (caps. 20, 21 e 32).
+11. **Relatar.**
 
-Os passos se alimentam: uma informação obtida no passo 8 pode reabrir o 3.
+A ordem não é uma linha reta. Um erro detalhado visto no passo 7 pode revelar um nome de usuário que reabre o passo 3.
 
-### Um bom relato de falha
+### Um relato que leva à correção
+
+"O site é inseguro, dá para ver pedidos dos outros" gera uma discussão. Isto gera uma correção:
 
 ```
-Título:      Usuário acessa pedidos de outros clientes (IDOR)
-Gravidade:   Alta. Expõe nome e endereço de todos os clientes
+Título:      Cliente acessa pedidos de outros clientes (IDOR)
+Gravidade:   Alta. Expõe nome, endereço e telefone de todos os clientes
 Onde:        GET /pedidos/{id}
-Passos:      1. Entrar como Ana. 2. Abrir /pedidos/1002, que é do Bob.
+Passos:      1. Entrar como Davi. 2. Abrir /pedidos/1001, que é da Carla.
 Esperado:    404
-Obtido:      200, com os dados do Bob
+Obtido:      200, com os dados da Carla
 Correção:    Filtrar pelo usuário da sessão na consulta
 ```
 
-Um relato assim permite **reproduzir, priorizar e corrigir**.
+Ele permite **reproduzir**, **priorizar** e **saber quando acabou**: quando o obtido for igual ao esperado.
 
 ---
 
-## 33.3 Priorizar
+## 33.3 Ordenar
 
-Nem todo aviso merece a mesma pressa. Muitas vezes, algo no seu ambiente já reduz o risco. Mas a decisão deve ser **avaliada**, não esquecida.
+Voltemos às quatrocentas linhas. Todas são "críticas" porque a ferramenta usa uma nota técnica, o **CVSS**, de 0 a 10, que responde a uma única pergunta: quão grave é esta falha **em geral**? Ela não conhece a loja. Faltam outras quatro:
 
-| Pergunta | Fonte |
+| Pergunta | Onde achar a resposta |
 |---|---|
-| Qual a gravidade técnica? | **CVSS**, nota de 0 a 10 |
-| Já está sendo explorada? | **KEV**, catálogo de falhas com exploração confirmada |
-| Qual a chance de vir a ser? | **EPSS**, uma probabilidade |
+| Já está sendo explorada por aí? | **KEV**, catálogo da agência americana CISA com falhas de exploração confirmada |
+| Qual a chance de vir a ser em breve? | **EPSS**, uma probabilidade estimada para os próximos 30 dias |
 | Está **exposta** no meu caso? | Seu inventário |
-| O que se perde? | O valor do ativo |
+| O que se perde? | O valor do que está ali |
 
-### Exemplo
+Três itens mostram como isso muda a ordem:
 
 | Falha | CVSS | Explorada? | Onde está | Prioridade |
 |---|---|---|---|---|
 | A | 9,8 | Não | Servidor de testes isolado, sem dados | 3ª |
 | B | 7,5 | **Sim** | VPN exposta à Internet | **1ª** |
-| C | 6,5 | Não | IDOR na loja, dados de clientes | 2ª |
+| C | 6,5 | Não se sabe | IDOR na loja, dados de clientes | 2ª |
 
-A maior nota ficou por último. **CVSS mede gravidade, não risco.**
+A maior nota ficou por último. Para explorar A, alguém precisaria já estar dentro da rede de testes, e não encontraria nada. B está na porta da rua, e há gente a testando neste momento. **CVSS mede gravidade, não risco.**
 
-### Prazos
+Agrupar também ajuda. Das quatrocentas linhas, trezentas podem vir de uma só imagem de sistema desatualizada, e uma única atualização as elimina.
 
-Defina antes, por exemplo: explorada e exposta, 48 horas; alta, 15 dias; média, 60 dias. O valor exato depende da sua realidade. O importante é ter um prazo, medir e tratar atraso como **exceção registrada**, com dono e data.
+Defina **prazos** antes de precisar deles. Por exemplo: explorada e exposta, 48 horas; alta, 15 dias; média, 60. Os números dependem da sua realidade. O que importa é que existam, que sejam medidos e que o atraso seja uma **exceção registrada**, com motivo, dono e data, e não um esquecimento.
 
 ---
 
-## 33.4 Corrigir e verificar
+## 33.4 Corrigir de verdade
 
-1. **Conter**, se preciso: desligar a função, regra no WAF, bloquear a porta. É temporário, então marque a data de revisão.
-2. **Corrigir a causa**. Procure o **mesmo erro** em outros lugares: quem errou uma vez costuma ter repetido o padrão.
-3. **Testar**: um teste automático que falhava agora passa, e o resto continua funcionando.
+Acompanhe o IDOR até o fim.
+
+1. **Conter**, se for urgente. Bob poderia desligar a página de pedidos por uma hora. A contenção é temporária, então anota-se quando será revista.
+2. **Corrigir a causa** e procurar o **mesmo erro** em outros lugares. Quem esqueceu a verificação em `/pedidos/{id}` provavelmente a esqueceu em `/notas/{id}`. Esqueceu.
+3. **Testar.** O teste "Davi recebe 404 no pedido da Carla" falhava e agora passa.
 4. **Publicar** pelo processo normal, só que mais rápido.
 5. **Verificar** em produção, repetindo os passos do relato.
-6. **Olhar para trás**: os registros mostram uso da falha **antes** da correção? Se sim, vá para 33.6.
+6. **Olhar para trás.** Os registros mostram alguém usando a falha **antes** da correção?
 
-O passo 6 é o mais esquecido. Corrigir fecha a porta; não diz se alguém entrou.
+O sexto passo é o mais esquecido, porque no quinto todos respiram aliviados. Corrigir fecha a porta. Não diz se alguém já entrou.
 
 ---
 
-## 33.5 Receber relatos de fora
+## 33.5 Quando o aviso vem de fora
 
-- Publique um contato. O arquivo `/.well-known/security.txt` é o lugar padrão.
+O relato poderia ter vindo de um estranho. Muitas empresas não têm nem um endereço para recebê-lo, e a pessoa, sem resposta, desiste ou publica. Um arquivo em `/.well-known/security.txt` é o lugar padrão para o contato:
 
 ```
 Contact: mailto:seguranca@loja.exemplo
@@ -118,60 +117,66 @@ Expires: 2027-12-31T23:59:59Z
 Preferred-Languages: pt, en
 ```
 
-- Responda logo, mesmo que só para confirmar o recebimento.
-- Diga o que é permitido testar e combine o prazo de divulgação.
-- Não ameace quem relata de boa-fé: o próximo publicará sem avisar você.
+Responda logo, ainda que só para confirmar o recebimento. Diga o que é permitido testar e combine um prazo de divulgação. E não ameace quem relata de boa-fé. Quem recebe um processo em troca de um favor ensina os próximos a não avisar.
 
 ---
 
-## 33.6 Quando a falha foi explorada
+## 33.6 Alguém chegou antes
 
-O capítulo 24 traz o processo geral. Em uma aplicação, há particularidades:
+Bob faz o sexto passo e busca, nos registros, sessões que acessaram pedidos de **outros** donos. Encontra uma: 4.000 pedidos diferentes em uma hora, três semanas atrás. A falha virou **incidente**, e valem as fases do capítulo 24, com particularidades da aplicação:
 
 | Fase | Na aplicação |
 |---|---|
-| **Identificação** | Quais contas, objetos e registros foram acessados pela falha? |
-| **Contenção** | Desligar a função, encerrar sessões, revogar tokens e chaves |
+| **Identificação** | Que contas e registros foram acessados por esta falha? |
+| **Contenção** | Desligar a função, encerrar sessões, revogar tokens |
 | **Erradicação** | Corrigir o código **e** procurar o que foi deixado: contas novas, arquivos enviados, tarefas agendadas |
-| **Recuperação** | Publicar de uma origem confiável, conferir dados alterados |
+| **Recuperação** | Publicar de uma origem confiável; conferir dados alterados |
 | **Lições** | Por que o processo deixou passar? O que teria avisado antes? |
 
-### Exemplo: o IDOR do relato
+Na prática:
 
-1. Buscar nos registros sessões que acessaram pedidos de **outros** donos.
-2. Encontrada uma sessão com 4.000 pedidos em uma hora, guardar a evidência e encerrá-la.
-3. Corrigir a consulta e revisar as demais rotas com `{id}`.
-4. Listar os clientes afetados e avaliar a comunicação à ANPD e aos titulares.
-5. Criar um alerta: muitos 404 em objetos, na mesma sessão. A correção transforma novas tentativas nesse sinal.
+1. Guarda uma cópia dos registros e seu hash, antes que a rotação automática os apague.
+2. Verifica que a sessão era de uma conta criada no mesmo dia, com um e-mail descartável. Procura outras contas da mesma origem.
+3. Lista os clientes afetados e **quais dados** de cada um foram expostos: nome, endereço e telefone; não havia senhas nem cartões.
+4. Com o jurídico, avalia a comunicação à ANPD e aos titulares, cujo prazo é curto (capítulo 24).
+5. Cria um alerta: muitos 404 em pedidos, na mesma sessão. Antes da correção, o ataque devolvia 200 e não chamava a atenção; agora, qualquer nova tentativa produz 404 em série.
 
-### Análise sem culpados
+Repare no que tornou isso possível: os registros guardavam **quem** acessou **qual** pedido. Sem isso, a única resposta honesta seria "não sabemos", e a comunicação teria de abranger todos os clientes.
 
-- Pergunte "o que tornou o erro possível?", não "quem errou?".
-- Termine com poucas ações, cada uma com dono e prazo.
+### A conversa seguinte
+
+A análise **sem culpados** não pergunta quem escreveu a consulta. Pergunta: o que tornou o erro possível? A regra de autorização era copiada à mão em cada rota. Não havia testes de casos negados. O alerta não existia. Saem daí três ações, cada uma com dono e prazo. Três ações feitas valem mais que uma lista de vinte.
 
 ---
 
 ## Resumo
 
-- Vulnerabilidades se gerenciam em ciclo, a partir de um inventário.
-- Testar com método evita esquecer áreas inteiras.
-- Risco combina gravidade, exploração, exposição e valor do ativo.
-- Depois de corrigir, verifique se a falha já foi usada.
+- Um relatório é matéria-prima. O ciclo começa no inventário e termina na verificação.
+- Um roteiro evita esquecer áreas inteiras, sobretudo as que ferramentas não veem.
+- Risco combina gravidade, exploração, exposição e valor. A maior nota nem sempre vem primeiro.
+- Depois de corrigir, procure o mesmo erro em outros lugares e verifique se já foi usado.
+- Registros bem feitos permitem dizer quem foi afetado, e quem não foi.
 
 ## Exercícios
 
-1. Um scanner aponta 400 falhas "críticas". Por onde começar?
-2. A correção foi publicada. Por que ainda ler os registros antigos?
-3. Uma regra no WAF bloqueou a exploração há oito meses, e nada mais foi feito. Qual é o problema?
+1. Diante das quatrocentas linhas, descreva seus três primeiros passos.
+2. Ordene e justifique: (a) CVSS 9,1 em uma impressora na rede interna segmentada; (b) CVSS 6,1, XSS armazenado nas avaliações da loja; (c) CVSS 8,8, no catálogo KEV, no servidor Web público.
+3. Uma regra no WAF bloqueia a exploração de uma falha há oito meses. Nada mais foi feito. Qual é o problema?
+4. Reescreva como um bom relato: "consegui trocar a senha de outra pessoa mexendo no pedido".
 
 <details><summary>Respostas</summary>
 
-1. Pelas exploradas ativamente em sistemas expostos ou com dados valiosos. Agrupe também por causa: uma única atualização pode resolver dezenas.
-2. Para saber se houve acesso antes da correção. Se houve, é um incidente.
-3. A contenção virou permanente. A causa continua lá, e uma variação pode passar pelo WAF. Falta dono e prazo.
+1. Cruzar com o inventário para saber o que está exposto e onde há dados; separar o que consta no KEV; agrupar por causa, para resolver muitas com uma atualização.
+2. (c), exposta e explorada; (b), que atinge todos os visitantes, inclusive administradores, apesar da nota menor; (a), pouco acessível, a tratar no ciclo normal.
+3. A contenção virou permanente. A causa continua ali, e uma variação pode passar. Falta dono e prazo.
+4. Por exemplo. Título: cliente troca a senha de qualquer conta. Gravidade: crítica. Onde: `POST /senha`. Passos: entrar como Davi; enviar o formulário sem o campo `senha_atual` e com o usuário da Carla. Esperado: erro. Obtido: senha alterada. Correção: tomar o usuário da sessão e exigir sempre a senha atual.
 </details>
 
-**Fontes:** Stuttard & Pinto, cap. 21 (metodologia) e cap. 18 (atualização e contenção); McDonald, cap. 5 (testes de invasão e correção de falhas) e cap. 14 (avisos e priorização). CVSS, KEV, EPSS, `security.txt` (RFC 9116) e o fluxo de incidentes foram complementados.
+## A seguir
+
+A loja cresceu, e o servidor alugado não dá mais conta. Bob propõe levar tudo para a nuvem, "onde a segurança já vem pronta". Vem mesmo?
+
+**Fontes:** Stuttard & Pinto, cap. 21 (metodologia) e cap. 18 (atualização e contenção); McDonald, cap. 5 (testes de invasão e correção) e cap. 14 (avisos e priorização). CVSS, KEV, EPSS, `security.txt` (RFC 9116) e o fluxo de incidentes foram complementados.
 
 ---
 

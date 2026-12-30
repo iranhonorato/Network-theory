@@ -1,11 +1,24 @@
 # 24. Defesa operacional
 
-**Neste capítulo:** transformar registros em alertas, alertas em investigação e investigação em resposta.
-**Pré-requisito:** [capítulo 23](23-identidade-e-endpoints.md). Firewall, IDS, identidade e endpoints produzem sinais. Alguém precisa juntá-los e agir.
+**O que você vai aprender:** a transformar registros em alertas, alertas em investigação e investigação em resposta, acompanhando um incidente do começo ao fim.
+**Antes de começar:** logs e linha de base ([capítulo 17](17-operacao-e-diagnostico.md)), taxa-base ([capítulo 22](22-firewalls-e-deteccao.md)) e contas ([capítulo 23](23-identidade-e-endpoints.md)).
 
 ---
 
-## 24.1 O ciclo
+## 24.1 Os sinais estavam lá
+
+Reconstruída no dia seguinte, a madrugada foi assim:
+
+```
+02:10  VPN        200 falhas de login na conta bob, de 198.51.100.9
+02:14  VPN        login com sucesso, mesma origem
+02:15  servidor   conta administrativa "suporte2" criada
+02:20  firewall   2 GB enviados para 203.0.113.77
+```
+
+Quatro linhas, em três máquinas. Nenhuma, sozinha, tiraria alguém da cama: pessoas erram senhas, entram à noite, criam contas, enviam arquivos. **Juntas**, em dez minutos, contam uma invasão.
+
+A defesa operacional existe para fazer essa junção em tempo útil:
 
 ```
 preparar → coletar → detectar → investigar → responder → aprender
@@ -13,66 +26,35 @@ preparar → coletar → detectar → investigar → responder → aprender
    +--------------------------------------------------------+
 ```
 
-- **MTTD**: tempo médio até **detectar**. **MTTR**: tempo médio até **responder** (algumas equipes usam o R para *recuperar*; combine a definição).
-- A meta não é impedir tudo. É perceber cedo e limitar o dano.
+A meta não é impedir tudo, e sim perceber cedo e limitar o dano. Medem-se dois tempos: o **MTTD**, tempo médio até detectar, e o **MTTR**, até responder. (Algumas equipes usam o R para *recuperar*; combine a definição.) Naquela noite, o primeiro foi de sete horas.
 
 ---
 
-## 24.2 Registros centralizados
+## 24.2 Coletar antes de precisar
 
-### O que coletar
+Um registro que não existia no momento do fato não pode ser criado depois. O que vale a pena guardar é o que responde às perguntas de uma investigação:
 
 | Fonte | Responde |
 |---|---|
 | Autenticação (SSO, VPN, SSH) | Quem entrou, de onde, com qual fator |
-| Firewall e fluxos de rede | Quem falou com quem, quanto |
-| DNS | Quais nomes cada máquina consultou |
-| Endpoints (EDR) | Quais processos rodaram |
-| Aplicação | Quem fez o quê: trocas de senha, exportações, erros |
-| Nuvem | Quem mudou qual configuração |
+| Firewall e fluxos | Quem falou com quem, e quanto |
+| DNS | Que nomes cada máquina consultou |
+| Aparelhos (EDR) | Que processos rodaram |
+| Aplicação | Quem fez o quê: logins, trocas de senha, pagamentos, exportações, acessos **negados**, mudanças de permissão |
 
-Na aplicação, registre no mínimo:
+Cada linha precisa, no mínimo, de horário, origem e conta. Os horários devem vir de relógios sincronizados por NTP, de preferência em UTC. Se o firewall estivesse sete minutos adiantado, os 2 GB teriam saído "depois" de o invasor sair, e a história seria outra.
 
-- todo evento de autenticação: sucesso, falha, troca de senha;
-- transações importantes, como pagamentos e transferências;
-- acessos **negados** pelo controle de permissão;
-- pedidos com sinais evidentes de ataque;
-- **mudanças de permissão** e **contas novas**.
+O invasor também conhece os registros, e costuma apagá-los. Por isso eles seguem, na hora, para um servidor **separado**, que só aceita **acrescentar**. Se ficam em um banco, a aplicação recebe apenas a permissão de inserir. A leitura também é restrita, e senhas, tokens e números de cartão nunca são gravados: um log descuidado é um presente para quem o alcança.
 
-Cada registro traz, ao menos, **horário, IP de origem e conta**.
-
-### Como coletar
-
-- Horário sincronizado por **NTP**, para comparar máquinas, de preferência em UTC.
-- Cópia em servidor **separado**, que só aceite **acrescentar** registros, pois o invasor apaga os locais. Se os registros ficam em um banco, dê à aplicação apenas `INSERT` na tabela.
-- Restrinja também a **leitura**: um log com tokens de sessão é uma mina de ouro para o atacante.
-- Nunca grave senhas, tokens ou cartões.
-- Defina a **retenção**. Invasões podem ser descobertas meses depois; dados pessoais, porém, não podem ficar guardados sem finalidade.
-- **Alerte quando uma fonte parar** de enviar. Silêncio também é sinal.
+Quanto tempo guardar? Invasões às vezes são descobertas meses depois, o que pede prazos longos. Dados pessoais não podem ficar guardados sem finalidade, o que pede prazos curtos. A resposta deve ser uma decisão escrita. E crie um alerta para quando uma fonte **parar** de enviar: o silêncio também é um sinal.
 
 ---
 
-## 24.3 SIEM: juntar as peças
+## 24.3 Juntar as peças
 
-Um **SIEM** faz quatro coisas:
+Um **SIEM** (*Security Information and Event Management*) recebe registros de muitas fontes e faz três coisas com eles. **Normaliza**: `src_ip`, `client` e `origem` viram o mesmo campo. **Correlaciona**: relaciona eventos da mesma conta, máquina ou período. E **alerta**, além de permitir pesquisas.
 
-1. **recebe** registros de várias fontes;
-2. **normaliza**: `src_ip`, `client` e `origem` viram o mesmo campo;
-3. **correlaciona** eventos por usuário, máquina e tempo;
-4. **alerta** e permite pesquisar.
-
-### Exemplo de correlação
-
-```
-02:10  200 falhas de login de 198.51.100.9
-02:14  login com sucesso, mesma origem
-02:15  novo administrador criado
-02:20  2 GB enviados para fora
-```
-
-Separados, parecem detalhes. Juntos, contam uma invasão.
-
-### A regra em código
+A correlação parece mágica até ser escrita. A regra "várias falhas seguidas de um sucesso" cabe em poucas linhas:
 
 ```python
 from collections import defaultdict, deque
@@ -91,210 +73,161 @@ def detectar(eventos):
         elif len(fila) >= LIMITE:
             yield f"ALERTA: {origem} entrou como {conta} após {len(fila)} falhas"
 
-eventos = [(i * 10, "198.51.100.9", "ana", False) for i in range(6)]
-eventos += [(30, "192.168.0.10", "bob", False), (70, "192.168.0.10", "bob", True),
-            (80, "198.51.100.9", "ana", True)]
+eventos = [(i * 10, "198.51.100.9", "bob", False) for i in range(6)]
+eventos += [(30, "192.168.0.10", "ana", False), (70, "192.168.0.10", "ana", True),
+            (80, "198.51.100.9", "bob", True)]
 
 for alerta in detectar(sorted(eventos)):
     print(alerta)
-# ALERTA: 198.51.100.9 entrou como ana após 6 falhas
+# ALERTA: 198.51.100.9 entrou como bob após 6 falhas
 ```
 
-- O Bob errou uma vez e entrou: normal, sem alerta.
-- **Limite da regra:** um atacante que use uma origem por tentativa escapa. Por isso se correlaciona também por **conta**.
+Para cada origem, a regra mantém as falhas dos últimos dez minutos. Ana errou uma vez e entrou: abaixo do limite, silêncio. A outra origem acumulou seis falhas antes de acertar.
+
+Toda regra tem um contorno, e conhecê-lo faz parte de escrevê-la. Se o atacante usar uma origem diferente a cada tentativa, nenhuma acumula cinco falhas. É preciso contar também **por conta**. E, se ele testar uma única senha em mil contas, nenhuma conta acumula falhas. Aí se contam contas distintas por período.
 
 ---
 
 ## 24.4 Alertas que alguém consegue atender
 
-### Anomalias que valem um alerta
+Lembre a taxa-base: detectar mais, sem cuidado, produz só mais ruído. Os alertas valiosos são os que quase não têm explicação inocente.
 
-| Tipo | Exemplo |
-|---|---|
-| **De uso** | Muitos pedidos de um só IP ou usuário |
-| **De negócio** | Número incomum de transferências para a mesma conta |
-| **Ataque conhecido** | Texto típico de injeção em um parâmetro |
-| **Impossível para usuário comum** | Um campo **oculto** ou um cookie chegou alterado |
+Na loja, os melhores vêm da **própria aplicação**, porque só ela sabe o que é **impossível**. O formulário traz um campo oculto com o número do produto. Nenhum cliente comum consegue alterá-lo pela tela. Se ele chegar modificado, alguém está mexendo nos pedidos à mão. Um produto genérico de segurança não teria como saber disso.
 
-- O último tipo é o mais valioso. Só a **própria aplicação** sabe o que é impossível nela; por isso, seus alertas têm bem menos alarmes falsos que os de um produto genérico.
-- **Agrupe** eventos relacionados em um só alerta.
-
-### Assinaturas de rede
-
-Um exemplo clássico de regra do Snort:
+Regras de rede ainda têm seu lugar. Este é um exemplo clássico do Snort:
 
 ```
 alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"ICMP PING NMAP"; dsize:0; itype:8;)
 ```
 
-Leia assim: avise quando um ICMP vier de fora para dentro, do tipo 8 (*echo request*) e com carga vazia, que era a marca do `nmap`.
+Lê-se: avise quando chegar, de fora para dentro, um ICMP do tipo 8 (*echo request*) sem conteúdo, que era a marca do `nmap`. Mostra a força e a fraqueza das assinaturas: precisa e barata, mas contornada por quem acrescentar um byte.
 
-- Com sensores em vários pontos (borda, DMZ, rede interna), cada um analisa menos tráfego, e a posição do alerta já diz até onde o ataque chegou.
+Um alerta útil diz **o que** aconteceu, **por que** importa, quem, onde e quando, a **gravidade** conforme o ativo atingido, e qual é o **primeiro passo** de quem o recebe. Ao recebê-lo, faz-se a **triagem**, com três saídas possíveis:
 
-### Volume e qualidade
+- **verdadeiro positivo**: abre-se um incidente;
+- **falso positivo**: ajusta-se a regra, para que não se repita;
+- **atividade legítima incomum**: registra-se, talvez com uma exceção **com prazo**.
 
-Lembre a taxa-base (capítulo 22): poucos ataques entre muitos eventos geram muitos alarmes falsos.
-
-Um bom alerta traz:
-
-- **o que** aconteceu e **por que** importa;
-- quem, onde e quando;
-- **gravidade**, considerando o ativo atingido;
-- o **primeiro passo** de quem o recebe.
-
-### Triagem
-
-| Resultado | Ação |
-|---|---|
-| **Verdadeiro positivo** | Abrir incidente |
-| **Falso positivo** | Ajustar a regra |
-| **Atividade legítima incomum** | Registrar; talvez criar exceção **com prazo** |
-
-- **Teste** suas detecções: simule o comportamento no laboratório e veja se o alerta chega.
-- A base **MITRE ATT&CK** lista técnicas reais e ajuda a ver o que você **não** detecta.
+E como saber se as regras funcionam? Teste-as. Simule o comportamento no laboratório e veja se o alerta chega. A base **MITRE ATT&CK**, um catálogo público de técnicas observadas em ataques reais, ajuda a perceber o que você **não** detecta.
 
 ---
 
-## 24.5 Investigação
+## 24.5 Investigar
 
-Parta do alerta e responda:
+Voltemos à madrugada, agora com o alerta funcionando. Quem o recebe precisa responder, nesta ordem: é verdadeiro? Por onde entraram? Que contas e máquinas foram atingidas? O que foi acessado? E a mais urgente: **ainda estão aqui?**
 
-1. É verdadeiro?
-2. Qual foi a **entrada**?
-3. Quais **contas e máquinas** foram atingidas?
-4. O que foi acessado ou enviado?
-5. O invasor **ainda está** aqui?
-
-### Linha do tempo
+A ferramenta principal é a **linha do tempo**, que reúne todas as fontes:
 
 | Hora (UTC) | Fonte | Fato |
 |---|---|---|
-| 01:52 | E-mail | Ana recebe link falso |
-| 02:14 | VPN | Login da Ana de `198.51.100.9` |
-| 02:15 | Diretório | Conta `suporte2` criada |
+| 02:10 | VPN | 200 falhas na conta `bob`, de `198.51.100.9` |
+| 02:14 | VPN | Login de `bob`, mesma origem |
+| 02:15 | Servidor | Conta `suporte2` criada por `bob` |
 | 02:20 | Firewall | 2 GB para `203.0.113.77` |
 
-- **Pivotar**: pegue um dado (`203.0.113.77`) e procure-o em **todas** as fontes. Alguma outra máquina falou com ele?
-- Separe **fato** ("houve login às 02:14") de **hipótese** ("a senha veio do phishing").
-- Cuidado com o viés: busque também o que **contraria** sua hipótese.
+Cada fato leva a outros. **Pivotar** é pegar um dado e procurá-lo em **todas** as fontes. O endereço `203.0.113.77` aparece em algum outro lugar? Aparece: o computador do estoque falou com ele três dias antes. A história não começou às 2h10.
+
+Duas disciplinas evitam conclusões erradas. Separe **fato** ("houve login às 02:14") de **hipótese** ("a senha veio do vazamento do fórum"), por escrito, em colunas diferentes. E procure o que **contraria** sua hipótese. As 200 falhas, por exemplo, não combinam com alguém que já tinha a senha. Talvez testasse variações da senha vazada.
 
 ---
 
-## 24.6 Preservação de evidências
+## 24.6 Preservar evidências
 
-Evidência serve para entender o caso e, às vezes, para um processo judicial.
+Investigar altera o que se investiga. Um administrador que entra na máquina invadida "para dar uma olhada" muda horários de arquivos, sobrescreve memória e ainda digita sua senha em um computador hostil.
 
-### Ordem de volatilidade
+A regra é coletar primeiro o que some primeiro, a **ordem de volatilidade**: memória, processos e conexões; depois arquivos temporários; depois o disco; por fim, registros remotos e cópias de segurança, que podem esperar. Daí um conselho contraintuitivo: na dúvida, **isole a máquina da rede sem desligá-la**. Desligar apaga a memória, onde podem estar o programa do invasor e as chaves dele.
 
-Colete primeiro o que some primeiro:
-
-1. memória, processos e conexões;
-2. arquivos temporários;
-3. disco;
-4. registros remotos e backups.
-
-### Cuidados
-
-- Na dúvida, **isole da rede sem desligar**: a memória some com a energia.
-- Trabalhe em **cópias**. Guarde o original.
-- Calcule o **hash** no momento da coleta e guarde-o em outro lugar:
+Trabalhe em cópias e guarde o original. Calcule o **hash** na coleta e guarde-o em outro lugar; ele prova depois que nada mudou:
 
 ```bash
 sha256sum imagem-disco.raw | tee imagem-disco.sha256
-sha256sum -c imagem-disco.sha256          # confere depois
+sha256sum -c imagem-disco.sha256          # confere mais tarde
 ```
 
-- **Cadeia de custódia**: quem coletou, quando, onde ficou, quem teve acesso.
-- Não "dê uma olhada" na máquina invadida com a conta de administrador: você altera evidências e expõe a senha.
-- Se houver chance de processo, envolva cedo o jurídico e peritos.
+Se houver chance de processo judicial, registre a **cadeia de custódia** (quem coletou, quando, onde ficou, quem teve acesso) e envolva cedo o jurídico e peritos.
 
 ---
 
-## 24.7 Resposta a incidentes
+## 24.7 Responder
 
-### Reação automática
+A resposta costuma ser organizada em seis fases:
 
-Alguns controles podem agir antes de alguém ler o alerta:
-
-- responder cada vez mais **devagar** a uma origem suspeita;
-- encerrar a sessão e exigir novo login;
-- bloquear temporariamente a conta ou o IP.
-
-Isso não vence um atacante paciente, mas afasta os demais e **ganha tempo**. Cuidado com bloqueios que o próprio atacante possa provocar contra clientes legítimos.
-
-### As seis fases
-
-1. **Preparação**: contatos, backups, papéis definidos.
-2. **Identificação**: é mesmo um incidente? Qual a extensão?
+1. **Preparação**, antes de tudo: contatos, cópias de segurança, papéis.
+2. **Identificação**: é um incidente? Qual a extensão?
 3. **Contenção**: isolar máquinas, bloquear contas, **encerrar sessões**.
 4. **Erradicação**: remover a **causa**, não só o sintoma.
 5. **Recuperação**: restaurar e vigiar de perto.
 6. **Lições**: o que mudar, sem caça às bruxas.
 
-> **Dilema da contenção.** Agir cedo demais avisa o invasor antes de você conhecer todos os acessos dele. Agir tarde aumenta o dano. Se há destruição ou vazamento em curso, contenha já.
+(A revisão mais recente do guia do NIST, de 2025, reorganiza essas atividades segundo as funções do seu *Cybersecurity Framework*. O conteúdo é parecido, e as seis fases continuam úteis como roteiro.)
 
-### Papéis
+### O dilema da contenção
 
-| Papel | Faz |
-|---|---|
-| **Coordenação** | Decide prioridades e distribui tarefas |
-| **Técnico** | Investiga e contém |
-| **Registro** | Anota ações e horários |
-| **Comunicação** | Fala com direção, clientes, autoridades |
+São 2h30. Bob, agora acordado, pode bloquear a conta já. Mas viu a `suporte2`, e desconfia que haja outros acessos. Se agir só sobre o que conhece, avisa o invasor, que usará a porta que Bob ainda não achou. Se esperar para mapear tudo, os dados continuam saindo. A regra prática: com destruição ou vazamento **em curso**, contenha já, com o que se sabe. Sem isso, algumas horas de observação discreta podem valer a pena, e a decisão deve ser de alguém com autoridade para tomá-la.
 
-### Playbook: conta comprometida
+Mesmo em uma equipe pequena, convém dividir papéis: quem **coordena** e decide, quem **investiga**, quem **anota** ações e horários e quem **fala** com clientes e direção. Quem está com as mãos no teclado não deveria estar também ao telefone.
+
+### Roteiro (*playbook*): conta comprometida
 
 - [ ] Encerrar todas as sessões e trocar a senha
-- [ ] Conferir e refazer os fatores de MFA
+- [ ] Conferir os fatores de MFA: o invasor pode ter cadastrado o dele
 - [ ] Revogar tokens, chaves SSH e senhas de aplicativo
 - [ ] Procurar regras de encaminhamento no e-mail
 - [ ] Listar o que a conta fez desde o primeiro acesso suspeito
 - [ ] Verificar contas criadas ou alteradas por ela
 - [ ] Buscar a mesma origem em outras contas
 
-### Comunicação
+O primeiro item tem uma armadilha: em muitos sistemas, trocar a senha **não** encerra as sessões abertas. O invasor continua, com o cookie que já tem.
 
-- Tenha um canal **fora** do ambiente invadido. O atacante pode ler seu e-mail.
-- A LGPD exige comunicar à **ANPD** e aos titulares os incidentes com risco ou dano relevante. O prazo regulamentar é curto, então confirme a regra vigente **antes** de precisar dela.
+Certas reações podem ser automáticas, como tornar as respostas cada vez mais lentas para uma origem suspeita ou exigir novo login. Ganham tempo. Mas pense em quem mais pode acioná-las: um bloqueio de conta após cinco erros permite que qualquer um tranque Carla para fora.
 
-### Backups: regra 3-2-1
+### Comunicar
 
-- **3** cópias, em **2** mídias, **1** fora do local e desconectada.
-- **Teste a restauração.** Ransomware procura e cifra backups acessíveis.
+Tenha um canal **fora** do ambiente invadido, pois o atacante pode estar lendo o e-mail. No Brasil, a LGPD exige comunicar à **ANPD** (Autoridade Nacional de Proteção de Dados) e às pessoas afetadas os incidentes que possam causar risco ou dano relevante. O regulamento em vigor fixa o prazo de **três dias úteis** a partir do conhecimento de que dados pessoais foram afetados, com contagem em dobro para agentes de pequeno porte. Confirme a regra vigente com o jurídico **antes** de precisar dela.
+
+### Cópias de segurança
+
+Se o ataque for de *ransomware*, tudo dependerá disto. A regra **3-2-1**: **três** cópias, em **dois** tipos de mídia, **uma** fora do local, e desconectada. Desconectada porque o *ransomware* procura e cifra as cópias que alcança. E **teste a restauração**: uma cópia nunca restaurada é uma esperança, não um plano.
 
 ---
 
-## 24.8 Treinar antes
+## 24.8 Ensaiar
 
-- **Exercício de mesa**: a equipe se reúne e discute um cenário. "São 3h de domingo e os arquivos estão cifrados. Quem liga para quem?"
-- Costuma revelar o telefone desatualizado, o backup inacessível e a decisão que ninguém pode tomar.
+Em um **exercício de mesa**, a equipe se senta por uma hora e discute um cenário: "são 3h de domingo, e os arquivos estão cifrados. Quem liga para quem?". Ninguém toca em um computador. Mesmo assim, costumam aparecer o telefone desatualizado, a senha da cópia guardada dentro do sistema cifrado e a decisão que ninguém presente pode tomar. É melhor descobrir em uma terça à tarde.
 
 ---
 
 ## Resumo
 
-- Registros valem quando centralizados, sincronizados e protegidos.
-- O SIEM correlaciona; pessoas decidem.
-- Investigar é montar uma linha do tempo separando fato de hipótese.
-- Preserve evidências começando pelo mais volátil.
-- Plano, papéis e backups testados fazem a diferença no pior dia.
+- Fatos isolados parecem inocentes; a correlação revela a história.
+- Registros valem quando centralizados, sincronizados e fora do alcance do invasor.
+- Os melhores alertas descrevem o que é impossível no uso normal.
+- Investigar é montar uma linha do tempo e separar fato de hipótese.
+- Preserve primeiro o que some primeiro; contenha sem desligar.
+- Papéis, contatos e cópias testadas são decididos antes do incidente.
 
 ## Exercícios
 
-1. Por que desligar imediatamente um servidor invadido pode atrapalhar?
-2. Você trocou a senha de uma conta comprometida e o atacante continuou nela. Como?
-3. A regra em Python alerta por origem. Descreva um ataque que escapa e uma melhoria.
-4. Os registros de um servidor pararam às 02:16, logo após a criação de um administrador. O que pensar?
+1. Por que desligar imediatamente um servidor invadido pode atrapalhar? Em que situação você o faria mesmo assim?
+2. Bob trocou a senha da conta, e o invasor continuou nela. Dê três explicações.
+3. Descreva um ataque que escapa da regra em Python e a mudança que o detectaria.
+4. Os registros de um servidor pararam às 02:16, logo após a criação de um administrador. O que você pensa e o que faz?
+5. Reescreva como fato e hipótese: "o contador vazou os dados, porque a conta dele acessou o servidor às 3h".
 
 <details><summary>Respostas</summary>
 
-1. Perde-se a memória, com processos, conexões e talvez chaves.
-2. A sessão já aberta, um token ou uma chave SSH continuaram válidos. É preciso revogar todos.
-3. Tentativas distribuídas por muitas origens contra a mesma conta. Conte também falhas por conta; para pulverização, conte contas distintas por período.
-4. O invasor pode ter desligado o registro. Trate como parte do incidente e use a cópia central e outras fontes.
+1. Perde-se a memória, com processos, conexões e talvez chaves. Se houver destruição em curso, como arquivos sendo cifrados, e não for possível isolar a máquina, desligar pode ser o menor mal.
+2. A sessão já aberta continuou válida; havia um token ou chave SSH; ele cadastrou um segundo fator próprio ou usa outra conta que criou.
+3. Muitas origens contra a mesma conta: contar falhas também por conta. Ou uma senha em muitas contas: contar contas distintas com falha por período.
+4. O invasor pode ter desligado o registro. Trate como parte do incidente, isole a máquina e use a cópia central, o firewall e as demais fontes.
+5. Fato: a conta do contador acessou o servidor às 3h. Hipóteses: foi ele; alguém usou a senha dele; foi uma tarefa automática. Falta ainda verificar se algum dado saiu.
 </details>
 
-**Fontes:** Stuttard & Pinto, cap. 2 (registros de auditoria, alertas e reação a ataques) e cap. 18 (tabela de registros só com `INSERT`); McDonald, cap. 5 (monitoramento) e cap. 11 (trilhas de auditoria); Kurose & Ross, §8.9.2 (IDS, sensores e a regra do Snort); Tanenbaum, §8.3. SIEM, triagem, evidências e fases da resposta foram complementados: NIST SP 800-61 (resposta a incidentes), RFC 3227 (coleta de evidências), MITRE ATT&CK e LGPD.
+## A seguir
+
+A rede está protegida, e há alguém vigiando. No entanto, a regra 2 do firewall diz "Internet → loja, porta 443: permitir". Ela precisa dizer isso, ou não há loja. Por essa porta aberta passa agora todo o resto do livro.
+
+**Fontes:** Stuttard & Pinto, cap. 2 (registros, alertas e reação a ataques) e cap. 18 (tabela de registros só com `INSERT`); McDonald, cap. 5 (monitoramento) e cap. 11 (trilhas de auditoria); Kurose & Ross, §8.9.2 (IDS, sensores e a regra do Snort); Tanenbaum, §8.3. SIEM, triagem, evidências e resposta foram complementados: NIST SP 800-61 (revisões 2 e 3), RFC 3227, MITRE ATT&CK, LGPD e Resolução CD/ANPD nº 15/2024 (consultada por meio de resumos, não do texto oficial).
 
 ---
 

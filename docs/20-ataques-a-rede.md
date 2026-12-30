@@ -1,82 +1,68 @@
 # 20. Ataques à rede
 
-**Neste capítulo:** como a confiança cega dos protocolos é explorada, e como perceber e se defender.
-**Pré-requisito:** [capítulo 19](19-criptografia.md). Com hash, MAC, assinatura e certificados em mãos, dá para ver com clareza **por que** cada ataque funciona e **o que** o bloqueia.
+**O que você vai aprender:** como a confiança dos protocolos é explorada, como perceber e o que de fato bloqueia cada ataque.
+**Antes de começar:** ARP, DHCP e NDP ([capítulo 7](07-dhcp-arp-nat-e-icmp.md)), o handshake do TCP ([capítulo 10](10-transporte-udp-e-tcp.md)), DNS ([capítulo 12](12-dns.md)) e as ferramentas do [capítulo 19](19-criptografia.md).
 
-> Pratique somente em laboratório próprio e isolado.
+> Pratique somente em laboratório próprio e isolado. Neste livro, ele usa a rede `192.168.56.0/24`, formada por máquinas virtuais sem acesso à rede real.
 
 ---
 
-## 20.1 Como ler este capítulo
+## 20.1 O café da esquina
 
-Os ataques estão agrupados por **mecanismo**. Dentro de cada grupo, indicamos a **camada**.
+Ana trabalha em um café, no Wi-Fi do lugar. Na mesa ao lado, alguém com um notebook está na mesma rede. O que essa pessoa consegue fazer? E alguém do outro lado do mundo, o que consegue?
 
-| Mecanismo | Pergunta | Propriedade violada |
+A posição do atacante muda tudo, e o objetivo também. Por isso agrupamos os ataques pelo **mecanismo**, não pelo nome da ferramenta:
+
+| Mecanismo | Pergunta que ele explora | Propriedade violada |
 |---|---|---|
 | Interceptação | Quem mais está ouvindo? | Confidencialidade, integridade |
 | Falsificação | Quem fala é quem diz ser? | Autenticação |
-| Abuso de roteamento e DNS | O caminho e o nome estão certos? | Autenticação, integridade |
+| Abuso de rotas e nomes | O caminho e o endereço estão certos? | Autenticação, integridade |
 | Negação de serviço | O serviço aguenta? | Disponibilidade |
-| Comprometimento de credenciais | A senha ainda é só minha? | Autenticação, autorização |
+| Credenciais roubadas | A senha ainda é só minha? | Autenticação, autorização |
 
-Cada grupo termina com a mesma ficha: **pré-condições, impacto, sinais e defesas**. Antes de todos eles, vem o reconhecimento.
+Cada grupo termina com uma ficha: pré-condições, impacto, sinais e defesas. As **pré-condições** merecem atenção especial. Retirar uma delas costuma ser a defesa mais barata.
 
 ---
 
-## 20.2 Reconhecimento
+## 20.2 Antes de tudo, o reconhecimento
 
-### Varredura de portas
-
-Baseia-se nas respostas do TCP vistas no capítulo 10:
+Ninguém ataca o que não sabe que existe. A primeira etapa é descobrir máquinas e serviços, e o TCP colabora por educação: ele responde a quem pergunta. Lembre a tabela do capítulo 10. Porta aberta devolve SYN+ACK, fechada devolve RST, filtrada fica em silêncio. Repetir a pergunta para muitas portas é uma **varredura**.
 
 | Técnica | Envia | Porta aberta | Porta fechada |
 |---|---|---|---|
 | **Conexão** | Handshake completo | SYN+ACK | RST |
-| **Semiaberta** | Só SYN | SYN+ACK | RST |
-| **FIN** | FIN | Silêncio | RST |
+| **Semiaberta** | Só o SYN | SYN+ACK | RST |
+| **FIN** | FIN sem conexão | Silêncio | RST |
 
-- A varredura por conexão é simples, mas aparece nos registros do serviço.
-- A semiaberta não conclui a conexão e exige privilégio de administrador.
-- A FIN tenta passar por filtros que só olham SYN. Nem todos os sistemas respondem como na tabela.
+A primeira conclui a conexão e, por isso, aparece no log do serviço. A segunda para antes, e o programa nem fica sabendo, embora um firewall possa registrar. A terceira explora filtros que só observam SYN; nem todo sistema responde como na tabela.
 
 > **Correção.** Na edição brasileira do Tanenbaum (§8.2.1), a frase que comenta a Figura 8.2(c) diz que RST significa porta aberta. A legenda da figura e o parágrafo anterior estão certos: **RST indica porta fechada**.
 
-### Impressão digital
-
-- Depois de achar a porta, descobre-se programa, versão e sistema pelas diferenças nas respostas.
+Achada a porta, pequenas diferenças nas respostas revelam o programa e a versão. Bob faz isso contra a própria loja, no laboratório:
 
 ```bash
-nmap -sV 192.168.56.10      # laboratório: portas e versões
+nmap -sV 192.168.56.10      # portas e versões da máquina virtual
 ```
 
-### Ficha
+Ele descobre um serviço de teste esquecido. Varrer a si mesmo antes dos outros é uma das defesas mais baratas que existem.
 
-| | |
+| Reconhecimento | |
 |---|---|
 | **Pré-condições** | Alcançar o alvo pela rede |
-| **Impacto** | Nenhum dano direto; prepara os próximos passos |
-| **Sinais** | Uma origem tentando muitas portas ou muitas máquinas; excesso de SYN sem conclusão |
-| **Defesas** | Desligar o que não é usado (`ss -tulpn`), firewall negando por padrão, atualizações, **varrer a si mesmo** |
+| **Impacto** | Nenhum dano direto; prepara os passos seguintes |
+| **Sinais** | Uma origem tentando muitas portas ou muitas máquinas |
+| **Defesas** | Desligar o que não se usa, negar por padrão no firewall, atualizar |
 
-Esconder a versão ajuda pouco; corrigi-la resolve.
+Esconder a versão do programa atrasa pouco. Corrigi-la resolve.
 
 ---
 
-## 20.3 Interceptação
+## 20.3 Interceptação: entrar no meio
 
-### Na rede local (camada de enlace)
+Voltemos ao café. O capítulo 4 mostrou que um switch entrega cada quadro só ao destinatário, e em Wi-Fi protegido cada aparelho tem chaves próprias. A pessoa ao lado não vê o tráfego da Ana por padrão. Ela precisa **convencer alguém a entregá-lo**.
 
-O switch entrega quadros só ao destinatário. O atacante **na mesma rede** precisa enganar alguém.
-
-| Ataque | Como funciona | Defesa específica |
-|---|---|---|
-| **Clonagem de MAC** | Usa o MAC da vítima; o switch reaprende a porta | *Port security* |
-| **Inundação de MAC** | Enche a tabela do switch; ele passa a enviar tudo a todos | Limite de MACs por porta |
-| **ARP spoofing** | Respostas ARP falsas | Inspeção dinâmica de ARP (DAI) |
-| **DHCP falso** | Entrega gateway ou DNS do atacante | *DHCP snooping* |
-| **RA falso** (IPv6) | Anuncia-se como roteador | *RA Guard* |
-
-### ARP spoofing em detalhe
+O jeito clássico é mentir no ARP:
 
 ```
 Normal:  notebook ----------------> roteador
@@ -85,231 +71,210 @@ Ataque:  notebook --> [atacante] --> roteador
 
 1. O atacante diz ao notebook: "192.168.0.1 está no **meu** MAC".
 2. Diz ao roteador: "192.168.0.10 está no **meu** MAC".
-3. Repassa os quadros para que ninguém perceba.
+3. Os dois atualizam suas tabelas e passam a lhe entregar os quadros.
+4. Ele repassa tudo, para que nada pareça errado.
 
-- Ele se torna um **intermediário** (*man-in-the-middle*, MITM).
-- Funciona porque muitas implementações de ARP aceitam respostas que ninguém pediu.
+É o ***ARP spoofing***. Funciona porque muitas implementações aceitam respostas que ninguém pediu e porque o ARP nunca prova quem responde. O atacante virou um **intermediário** (*man-in-the-middle*, MITM). O sinal está na tabela do próprio notebook: dois IPs com o mesmo MAC.
 
 ```bash
-ip neigh     # dois IPs com o mesmo MAC é sinal de alerta
+ip neigh
 ```
 
-### No Wi-Fi: o gêmeo malvado
+A mesma ideia tem variantes, conforme em quem se confia:
 
-- O atacante cria uma rede com nome conhecido. Aparelhos podem se conectar sozinhos.
-- Defesas: apagar redes antigas salvas, VPN em redes públicas e, nas empresas, WPA-Enterprise com verificação de certificado.
+| Ataque | A mentira | Defesa no switch |
+|---|---|---|
+| **Clonagem de MAC** | "Este MAC agora está na minha porta" | *Port security* |
+| **Inundação de MAC** | Milhares de MACs falsos lotam a tabela, e o switch passa a inundar | Limite de MACs por porta |
+| ***ARP spoofing*** | "Esse IP sou eu" | Inspeção dinâmica de ARP (DAI) |
+| **DHCP falso** | "Seu gateway e seu DNS são estes" | *DHCP snooping* |
+| **RA falso**, no IPv6 | "Sou o roteador" | *RA Guard* |
 
-### Por que a criptografia resolve
+As duas do meio se completam: o *DHCP snooping* aceita ofertas só da porta do servidor legítimo e anota qual IP foi dado a quem, e a DAI usa essa lista para recusar respostas ARP que a contradigam. Cafés e casas raramente têm switches com esses recursos.
 
-O intermediário ainda recebe os pacotes, mas o TLS usa as ferramentas do capítulo 19:
+No Wi-Fi há um atalho. O nome da rede não prova nada (capítulo 5), então o atacante cria uma rede "Cafeteria" com sinal mais forte. É o **gêmeo malvado**. Aparelhos que já se conectaram a uma rede aberta com esse nome podem entrar sozinhos. Apagar redes antigas salvas ajuda.
 
-- **AEAD**: ele não lê nem altera sem ser percebido;
-- **certificado e assinatura**: ele não consegue imitar o servidor.
+### Então o café está perdido?
 
-### Ficha
+Não, e aqui o capítulo 19 paga o esforço. O intermediário recebe todos os pacotes da Ana. Se ela usa HTTPS:
 
-| | |
+- a **criptografia autenticada** o impede de ler e de alterar sem ser notado;
+- o **certificado** e a assinatura o impedem de se passar pela loja. Se tentar, o navegador avisa.
+
+Restam a ele os metadados (IPs, horários, volumes) e a possibilidade de derrubar a conexão. A proteção deixou de depender da rede. Por isso o aviso de certificado em uma rede pública é um alarme, não um incômodo.
+
+| Interceptação | |
 |---|---|
-| **Pré-condições** | Estar na mesma rede, ou controlar um ponto do caminho |
-| **Impacto** | Ler e alterar tráfego sem cifra; roubar sessões |
-| **Sinais** | MAC do gateway mudou ou se repete, dois servidores DHCP, SSID igual com outro BSSID, avisos de certificado |
-| **Defesas** | TLS em tudo; DAI, DHCP snooping, RA Guard e 802.1X no enlace |
+| **Pré-condições** | Estar na mesma rede ou controlar um ponto do caminho |
+| **Impacto** | Ler e alterar o que não for cifrado; roubar sessões |
+| **Sinais** | MAC do gateway mudou ou se repete; dois servidores DHCP; mesmo SSID com outro BSSID; avisos de certificado |
+| **Defesas** | TLS em tudo; DAI, *DHCP snooping*, *RA Guard* e controle de acesso à rede (802.1X, capítulo 21) |
 
 ---
 
-## 20.4 Falsificação
+## 20.4 Falsificação: fingir ser outro
 
-### Quanto mais estado, mais difícil
+Escrever um endereço de origem falso em um pacote IP é trivial. O difícil é **manter uma conversa** assim, porque as respostas vão para o dono verdadeiro. Quanto mais o protocolo exige que se prove ter recebido algo, mais difícil é falsificá-lo:
 
-| Protocolo | Falsificar a origem | Motivo |
+| Protocolo | Falsificar a origem | Por quê |
 |---|---|---|
 | Ethernet, IP, UDP | Fácil | Basta escrever outro endereço |
-| DNS | Médio | Acertar identificador e porta |
-| TCP | Difícil | Acertar os números de sequência |
+| DNS clássico | Médio | É preciso adivinhar identificador e porta |
+| TCP | Difícil | É preciso adivinhar o número de sequência |
 | TLS | Inviável na prática | Exige a chave privada |
 
-### O caso Mitnick (1994)
+### O Natal de 1994
 
-Um ataque clássico que combinou os ingredientes:
+O caso que tornou isso famoso é atribuído a Kevin Mitnick e tinha como alvo o computador do pesquisador Tsutomu Shimomura. Uma máquina X aceitava comandos do servidor S sem senha, apenas por reconhecer o **IP** dele. O ataque encadeou quatro etapas:
 
-1. **Reconhecimento**: descobriu que uma máquina confiava em um servidor **apenas pelo IP**.
-2. **Previsão**: observou que os números iniciais do TCP eram previsíveis.
-3. **Interrupção**: derrubou o servidor confiável para que ele não respondesse.
-4. **Falsificação**: conectou-se fingindo ser o servidor, sem ver as respostas, e liberou o acesso.
+1. **Reconhecimento.** Descobriu a relação de confiança entre X e S.
+2. **Previsão.** Abriu conexões com X e notou que o número de sequência inicial seguia um padrão.
+3. **Silenciamento.** Inundou S de pedidos, para que ele não respondesse. Sem isso, S receberia de X um SYN+ACK que não esperava e o cancelaria com um RST.
+4. **Falsificação.** Enviou a X um SYN com o IP de S. A resposta foi para S, calado. Sem vê-la, o atacante **calculou** o número que ela continha e enviou o ACK correto. X acreditou estar falando com S e obedeceu a um comando que abriu o acesso.
 
-**Lições:** IP não é identidade, e números de sequência devem ser imprevisíveis. Hoje são.
+Cada etapa sozinha era quase inofensiva. As lições continuam valendo: **IP não é identidade**, e números iniciais precisam ser imprevisíveis. Hoje são.
 
-### Sequestro de conexão TCP
+Quem está **no caminho** não precisa adivinhar nada, pois lê os números e pode injetar segmentos em uma conexão TCP aberta. O TLS e o SSH fazem com que dados injetados sejam rejeitados. Mas um **RST** falso age abaixo deles e ainda derruba a conexão. O QUIC resiste melhor, porque autentica também quase todo o controle da conversa.
 
-- Quem **vê** o tráfego conhece os números de sequência e pode injetar dados ou um RST.
-- Criptografia com autenticação (TLS, SSH) impede injetar **dados** válidos. O RST, que atua abaixo do TLS, ainda pode **derrubar** a conexão. O QUIC resiste melhor, porque protege também quase todo o controle da conexão.
-
-### Ficha
-
-| | |
+| Falsificação | |
 |---|---|
-| **Pré-condições** | Sistema que confia em endereço, ou protocolo sem autenticação |
+| **Pré-condições** | Sistema que confia em endereço ou protocolo sem autenticação |
 | **Impacto** | Acesso indevido, dados injetados, conexões derrubadas |
-| **Sinais** | Pacote externo com IP de origem interno, RST inesperados, sequências fora da janela |
-| **Defesas** | Autenticar com criptografia, nunca só por IP; filtro de origem (BCP 38) |
+| **Sinais** | Pacote vindo de fora com IP de origem interno; RST inesperados |
+| **Defesas** | Autenticar com criptografia, nunca só por IP; filtrar origens falsas na saída das redes (BCP 38) |
 
 ---
 
-## 20.5 Abuso de roteamento e DNS
+## 20.5 Mudar o caminho ou o nome
 
-Aqui o atacante não precisa estar perto. Ele muda **para onde** a vítima vai.
+Até aqui, o atacante precisava estar perto ou adivinhar muito. Há outra opção: fazer a vítima **vir até ele**.
 
-### Sequestro de BGP
+**Pelas rotas.** Anunciar em BGP um prefixo alheio atrai o tráfego, como no caso do capítulo 8. Além de descartar ou observar, há um uso mais sutil. Autoridades certificadoras costumam verificar a posse de um domínio pedindo que se publique algo no site. Se a rota estiver desviada nesse momento, o atacante responde no lugar da loja e obtém um certificado **verdadeiro**. Para dificultar isso, as autoridades passaram a verificar a partir de vários pontos da Internet.
 
-- Um AS anuncia um prefixo alheio e atrai o tráfego (capítulo 8).
-- Com o tráfego em mãos, pode descartá-lo, espioná-lo ou até obter um certificado, se a AC validar o domínio pelo caminho desviado.
+**Pelos nomes.** O capítulo 12 mostrou o envenenamento de cache e o truque de Kaminsky. O **paradoxo do aniversário** do capítulo 19 explica por que ele é mais viável do que parece: com muitas consultas abertas e muitas respostas falsas ao mesmo tempo, basta que **alguma** combine.
 
-### Envenenamento de DNS
+Na prática atual, porém, é mais comum contornar a criptografia do que vencê-la:
 
-1. O atacante provoca uma consulta no resolvedor.
-2. Envia respostas falsas antes da verdadeira, tentando acertar o identificador de 16 bits (1 em 65.536).
-3. Se acertar, o resolvedor guarda a mentira e a serve a todos.
+- **Invadir a conta** no registrador do domínio. A mudança é feita pelos canais oficiais, e o DNSSEC pode não ajudar, pois quem controla a conta também troca as chaves.
+- **Tomar um subdomínio** esquecido, que aponta para um serviço cancelado.
+- **Túnel DNS.** Aqui o DNS não é alvo, é transporte. Um programa malicioso esconde dados em consultas como `c2VuaGE.mal.exemplo`. Como quase toda rede permite DNS, eles saem sem alarde.
 
-- O **paradoxo do aniversário** (capítulo 19) ajuda o atacante: **muitas** consultas e **muitas** respostas falsas ao mesmo tempo tornam provável **alguma** coincidência.
-- **Kaminsky (2008):** consultar subdomínios inexistentes (`aaa1.vitima`, `aaa2.vitima`…) permite tentar sem limite, pois nunca há resposta em cache. A resposta falsa indica **servidores de nomes** do atacante e toma o domínio inteiro.
-
-### Outros abusos do DNS
-
-- **Conta do registrador invadida**: o atacante muda o registro **verdadeiro**. O DNSSEC pode não ajudar, pois a mudança parece legítima.
-- **Subdomínio abandonado**: `promo.loja.exemplo` aponta para um serviço de nuvem já cancelado. Outra pessoa o recria e passa a responder pelo nome.
-- **Túnel DNS**: dados roubados saem escondidos em consultas, como `c2VuaGE.mal.exemplo`.
-
-### Ficha
-
-| | |
+| Abuso de rotas e nomes | |
 |---|---|
 | **Pré-condições** | Rota sem validação, resolvedor vulnerável, conta de DNS fraca ou registro esquecido |
-| **Impacto** | Desvio de muitos usuários de uma vez, phishing convincente, queda do serviço |
-| **Sinais** | Mudança de AS de origem, resposta DNS diferente entre resolvedores, certificado novo não solicitado, consultas longas e numerosas a um só domínio |
-| **Defesas** | RPKI e filtros; porta de origem aleatória, DNSSEC; MFA e trava no registrador; inventário de subdomínios. TLS limita o dano |
+| **Impacto** | Desvio de muitos usuários de uma vez; phishing muito convincente |
+| **Sinais** | Novo AS de origem para o seu prefixo; respostas diferentes entre resolvedores; certificado que você não pediu; muitas consultas longas a um só domínio |
+| **Defesas** | RPKI e filtros; portas aleatórias e DNSSEC; dois fatores e trava no registrador; inventário de subdomínios. O TLS limita o dano |
 
 ---
 
-## 20.6 Negação de serviço
+## 20.6 Negação de serviço: vencer pelo cansaço
 
-A ideia é explorar uma **assimetria**: pedir custa pouco, atender custa muito.
+A promoção da loja começa às 10h. Às 10h05, o site para. Ninguém roubou nada; simplesmente não há como atender. A **negação de serviço** (DoS) explora uma **assimetria**: pedir é barato, atender é caro. Muda apenas qual recurso se esgota.
 
-### Três alvos
-
-| Tipo | Camada | Esgota | Exemplos |
-|---|---|---|---|
-| **Volume** | Rede | A banda | Inundação UDP, amplificação |
-| **Protocolo** | Transporte | Tabelas e estado | SYN flood |
-| **Aplicação** | Aplicação | CPU, banco, conexões | Buscas pesadas, Slowloris |
-
-### SYN flood
-
-- Milhares de SYN sem o ACK final. O servidor guarda estado para cada um até lotar.
-- **SYN cookies**: o servidor não guarda nada. Codifica o estado no próprio número de sequência e só aloca memória quando o ACK correto volta.
-
-### Reflexão e amplificação
+**A banda.** Se a loja tem 1 Gbps e chegam 50, não importa quão bom é o servidor: a fila enche antes dele. Para gerar esse volume, o atacante usa os outros:
 
 ```
-atacante --(origem falsa = vítima)--> servidor aberto --(resposta enorme)--> vítima
+atacante --(origem falsa = loja)--> servidor aberto --(resposta enorme)--> loja
 ```
 
-- **Reflexão** esconde o atacante. **Amplificação** multiplica o volume.
-- Explora serviços UDP abertos: DNS, NTP, Memcached.
-- Em 2018, o GitHub recebeu cerca de **1,35 terabits** por segundo por reflexão em Memcached.
+Ele faz uma pergunta pequena em nome da loja a um serviço UDP aberto, e a resposta, muito maior, vai para ela. É **reflexão**, porque esconde o autor, e **amplificação**, porque multiplica o volume. Em 2018, o GitHub recebeu um pico de **1,35 terabit** por segundo refletido em servidores Memcached expostos.
 
-> **Correção.** O livro de McDonald fala em 1,3 *terabytes* por segundo. O valor divulgado foi em **terabits**, oito vezes menor.
+> **Correção.** O livro de McDonald fala em 1,3 *terabytes* por segundo. O relatório do GitHub traz **terabits**, oito vezes menos.
 
-### DDoS
+**O estado.** Em um ***SYN flood***, chegam milhares de SYN sem o ACK final. Para cada um, o servidor reserva memória e espera, até a tabela lotar. A defesa é elegante: com **SYN cookies**, ele não guarda nada. Calcula o próprio número de sequência a partir dos endereços, portas, horário e um segredo. Se o ACK voltar com o valor certo, prova que o cliente existe, e só então se reserva memória.
 
-- Ataque distribuído a partir de uma **botnet**. A botnet **Mirai** (2016) usou câmeras e roteadores com senhas de fábrica e derrubou o provedor de DNS Dyn, levando junto Twitter, Netflix e outros.
+**A aplicação.** Uma busca por "a" em todo o catálogo custa ao atacante cem bytes e ao banco, dois segundos. Bastam poucas por segundo. No ataque *Slowloris*, o cliente envia o pedido uma linha por minuto e mantém ocupadas todas as conexões. O tráfego é mínimo e parece legítimo, e nenhum medidor de banda reclama.
 
-### Ficha
+Quando milhares de máquinas participam, é um **DDoS** (distribuído). Em 2016, a botnet **Mirai**, formada por câmeras e roteadores com senha de fábrica, atacou o provedor de DNS Dyn e tirou do ar Twitter, Netflix e muitos outros que dependiam dele. O alvo não eram eles; era uma dependência comum.
 
-| | |
+### O que fazer
+
+A defesa depende do recurso atacado. Contra volume, nada que Bob instale no servidor adianta, porque o congestionamento ocorre **antes** dele: é preciso alguém com mais banda, uma **CDN** ou serviço de mitigação. Contra estado, SYN cookies. Contra a aplicação, limites de taxa, cache, prazos curtos para conexões lentas e consultas eficientes.
+
+Há também uma responsabilidade coletiva. O filtro **BCP 38**, em que cada provedor impede a saída de pacotes com origem falsa, acabaria com a reflexão se todos o adotassem. E ninguém deveria ser um refletor: não exponha DNS recursivo, NTP ou Memcached à Internet.
+
+| Negação de serviço | |
 |---|---|
-| **Pré-condições** | Serviço exposto e recurso sem limite; para reflexão, redes que deixam sair IP falso |
+| **Pré-condições** | Serviço exposto com algum recurso sem limite |
 | **Impacto** | Indisponibilidade; às vezes, distração para outro ataque |
-| **Sinais** | Tráfego muito acima da linha de base, muitas conexões em `SYN-RECV`, respostas UDP que ninguém pediu, latência e erros subindo juntos |
-| **Defesas** | Lista a seguir |
-
-- **CDN** ou serviço de mitigação: absorve volume que você não absorveria sozinho.
-- **SYN cookies** e limites de taxa.
-- **Tempos limite** curtos para conexões lentas.
-- **Cache** e filas para tarefas pesadas.
-- **Filtro de origem** nos provedores (BCP 38): impede a saída de pacotes com IP falso.
-- **Não seja um refletor**: não exponha resolvedores DNS, NTP ou Memcached.
-- Plano de resposta: a quem ligar, o que desligar primeiro.
+| **Sinais** | Tráfego muito acima da linha de base; muitas conexões em `SYN-RECV`; respostas UDP que ninguém pediu |
+| **Defesas** | CDN ou mitigação; SYN cookies; limites; plano com telefones e com o que desligar primeiro |
 
 ---
 
-## 20.7 Comprometimento de credenciais
+## 20.7 Entrar com a senha certa
 
-Muitas invasões não quebram nada: **entram com a senha certa**.
+Muitas invasões não exploram protocolo algum: usam uma conta válida. As formas de obtê-la:
 
-| Ataque | Como funciona |
+| Origem | Como |
 |---|---|
-| **Captura em trânsito** | Protocolos sem cifra: Telnet, FTP, HTTP |
-| **Senha de fábrica** | Roteadores, câmeras e impressoras nunca configurados |
-| **Força bruta e pulverização** | Tentativas contra SSH, VPN e e-mail expostos |
-| **Reuso de vazamentos** | Senhas de outros sites testadas nos seus serviços |
-| **Teste offline** | Handshake do WPA2 ou hashes capturados, testados sem limite |
+| **Captura** | Protocolos sem cifra: Telnet, FTP, HTTP |
+| **Senha de fábrica** | Câmeras, roteadores e impressoras nunca configurados |
+| **Adivinhação** | Tentativas contra SSH, VPN e e-mail expostos |
+| **Reuso** | Senhas vazadas de **outros** sites |
+| **Teste offline** | Hashes ou handshakes capturados, testados sem limite (capítulo 21) |
 | **Phishing** | A própria pessoa entrega a senha, e às vezes o código |
 
-- Com uma conta válida, o atacante faz **movimento lateral**: usa cada máquina para obter mais credenciais.
-- O capítulo 23 trata de proteger contas e máquinas; o 26, do login em aplicações.
+As 4.312 tentativas do capítulo 18 eram a terceira. O que as torna perigosas não é a sofisticação, e sim que **uma** baste. Com ela, o atacante parece um funcionário. O firewall o deixa passar, o tráfego é cifrado, nada está "quebrado". De cada máquina alcançada ele extrai mais credenciais, e assim se move.
 
-### Ficha
-
-| | |
+| Credenciais | |
 |---|---|
-| **Pré-condições** | Login exposto, senha fraca ou repetida, falta de MFA |
+| **Pré-condições** | Login exposto, senha fraca ou repetida, falta de segundo fator |
 | **Impacto** | Acesso com aparência legítima; movimento lateral |
-| **Sinais** | Muitas falhas seguidas de um sucesso, uma origem tentando várias contas, login em local ou horário incomum |
-| **Defesas** | MFA resistente a phishing, chaves em vez de senhas no SSH, limite de tentativas, administração só por VPN ou *bastion*, senhas de fábrica trocadas |
+| **Sinais** | Muitas falhas seguidas de um sucesso; uma origem tentando várias contas; login em local ou horário incomum |
+| **Defesas** | Segundo fator resistente a phishing; chaves no lugar de senhas no SSH; limite de tentativas; administração só por VPN; senhas de fábrica trocadas |
+
+O capítulo 23 cuida das contas da empresa, e o 26, das dos clientes.
 
 ---
 
-## 20.8 Mapa por camada
+## 20.8 O mapa
 
-| Camada | Ataque | Mecanismo | Defesa principal |
+| Camada | Ataque | A criptografia resolve? | Defesa principal |
 |---|---|---|---|
-| Enlace | ARP, DHCP e RA falsos | Interceptação | DAI, DHCP snooping, RA Guard, 802.1X |
-| Wi-Fi | Gêmeo malvado | Interceptação | WPA-Enterprise com certificado, TLS |
-| Rede | IP falso | Falsificação | BCP 38 |
-| Rede | Sequestro de BGP | Roteamento | RPKI, filtros |
-| Transporte | SYN flood | Negação de serviço | SYN cookies |
-| Transporte | Sequestro de conexão | Falsificação | TLS, SSH |
-| Aplicação | Envenenamento de DNS | DNS | DNSSEC, porta aleatória |
-| Aplicação | Senhas roubadas | Credenciais | MFA, chaves |
+| Enlace | ARP, DHCP e RA falsos | Protege os dados | DAI, *DHCP snooping*, *RA Guard* |
+| Wi-Fi | Gêmeo malvado | Protege os dados | TLS; WPA-Enterprise com certificado |
+| Rede | Sequestro de BGP | Protege os dados, não a disponibilidade | RPKI, filtros |
+| Transporte | Injeção em conexão | Sim, exceto o RST | TLS, SSH |
+| Transporte | *SYN flood* | **Não** | SYN cookies |
+| Aplicação | DNS falso | Sim, com DNSSEC e TLS | Portas aleatórias, DNSSEC |
+| Aplicação | Senha roubada | **Não** | Segundo fator, chaves |
 
-Repare quantas linhas melhoram com criptografia. O próximo capítulo mostra como ela é montada em protocolos reais: TLS, VPN e Wi-Fi seguro. Note também onde ela **não** basta: negação de serviço e credenciais roubadas.
+A terceira coluna resume o capítulo. A criptografia transforma boa parte dos ataques em simples incômodo. Contra excesso de pedidos e contra quem tem a senha certa, ela não faz nada.
 
 ---
 
 ## Resumo
 
-- Agrupar por mecanismo ajuda a reconhecer ataques novos: mudam os nomes, não a ideia.
-- Interceptar na rede local depende de enganar o switch, o ARP, o DHCP ou o NDP.
-- Falsificar é fácil em protocolos sem estado e difícil com criptografia.
-- DoS explora assimetria. Volume grande exige ajuda externa.
-- Credencial roubada passa por quase todas as defesas de rede.
+- Mecanismos importam mais que nomes: interceptar, falsificar, desviar, esgotar, usar credenciais.
+- Na rede local, os ataques exploram ARP, DHCP e NDP, que não verificam quem responde.
+- Falsificar é fácil sem estado e inviável contra criptografia bem usada.
+- Contra negação de serviço por volume, é preciso ajuda de fora da sua rede.
+- Uma credencial roubada atravessa quase todas as defesas de rede.
 
 ## Exercícios
 
 1. Por que não se faz amplificação com TCP da mesma forma que com UDP?
-2. `ip neigh` mostra o mesmo MAC para o gateway e para outro notebook. O que pode ser?
-3. Um administrador libera acesso ao painel "só para o IP do escritório". Isso basta?
-4. Preencha a ficha (pré-condições, impacto, sinais, defesas) de um servidor DHCP falso.
+2. No ataque de 1994, o que teria ocorrido se o servidor S não tivesse sido silenciado?
+3. `ip neigh` mostra o mesmo MAC para o gateway e para outro notebook. Qual é a suspeita, e como confirmá-la?
+4. Ana libera o painel da loja "só para o IP do escritório" e retira a senha. Quais suposições ela fez?
+5. Preencha a ficha de um servidor DHCP falso: pré-condições, impacto, sinais e defesas.
 
 <details><summary>Respostas</summary>
 
-1. O TCP exige o handshake. Com IP falso, o atacante não o completa, e o servidor não envia dados.
-2. Possível ARP spoofing. Confirme o MAC verdadeiro na etiqueta ou no painel do roteador.
-3. Ajuda, como camada extra. Ainda é preciso autenticação: o escritório pode ter uma máquina comprometida.
-4. Pré-condição: estar na rede local. Impacto: gateway ou DNS do atacante, com interceptação. Sinais: duas ofertas DHCP, gateway inesperado. Defesas: DHCP snooping, 802.1X e TLS.
+1. O TCP exige o handshake. Com a origem falsa, o SYN+ACK vai para a vítima, o atacante não completa a abertura, e o servidor não envia a resposta grande.
+2. S receberia um SYN+ACK de uma conexão que não abriu e responderia com RST. X encerraria a conexão antes do comando.
+3. *ARP spoofing*. Compare com o MAC verdadeiro, na etiqueta ou no painel do roteador, e descubra em que porta o MAC suspeito está.
+4. Que todos no escritório são confiáveis, que nenhuma máquina dali está comprometida, e que ninguém mais usa aquele IP. A restrição por IP é uma boa camada **extra**, não um substituto da autenticação.
+5. Pré-condição: estar na rede local. Impacto: gateway ou DNS do atacante e, daí, interceptação. Sinais: duas ofertas DHCP, gateway inesperado. Defesas: *DHCP snooping*, 802.1X e TLS.
 </details>
 
-**Fontes:** Tanenbaum, §8.2; Forshaw, cap. 4; Kurose & Ross, §1.6; McDonald, cap. 17. A organização em fichas, os sinais de detecção e os abusos modernos de DNS foram complementados.
+## A seguir
+
+Repetimos que "o TLS resolve" sem mostrar como. É hora de montar as ferramentas do capítulo 19 em protocolos de verdade e ver onde a proteção começa e termina.
+
+**Fontes:** Tanenbaum, §8.2 (varreduras, ataque de Mitnick, Kaminsky, DoS); Forshaw, cap. 4; Kurose & Ross, §1.6; McDonald, cap. 17; relatório de incidente do GitHub, 1º de março de 2018. As fichas, a validação de múltiplos pontos e os abusos atuais de DNS foram complementados.
 
 ---
 

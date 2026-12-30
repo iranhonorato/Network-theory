@@ -1,45 +1,31 @@
 # 29. Ataques no navegador e na interação com o usuário
 
-**Neste capítulo:** falhas do **site** que se manifestam no navegador ou se aproveitam de uma ação do usuário: XSS, CSRF, clickjacking e outras.
-**Pré-requisito:** [capítulo 28](28-injecao.md). O XSS é uma injeção cujo interpretador é o **navegador da vítima**. A vítima imediata pode ser o usuário, mas a causa e a correção estão na aplicação, e o dano atinge os dois: um XSS na sessão de um administrador compromete o sistema inteiro. Reveja a política de mesma origem no [capítulo 25](25-seguranca-web-fundamentos.md).
+**O que você vai aprender:** como falhas do **site** atingem quem o visita: scripts injetados, pedidos forjados e cliques roubados.
+**Antes de começar:** a política de mesma origem ([capítulo 25](25-seguranca-web-fundamentos.md)), cookies de sessão ([capítulo 26](26-autenticacao-e-sessoes.md)) e a ideia de injeção ([capítulo 28](28-injecao.md)).
 
 ---
 
-## 29.1 XSS: script no site alheio
+## 29.1 Um comentário que age sozinho
 
-*Cross-site scripting*: o atacante faz o **seu site** entregar JavaScript dele.
-
-### Por que é grave
-
-- O script roda **na origem do seu site**. A política de mesma origem o considera legítimo.
-- Ele pode ler a página, agir em nome do usuário, registrar o que se digita e mostrar um login falso.
-
-### Exemplo
-
-Um comentário na loja:
+Alguém avalia um vaso: "Ótimo produto!", seguido de um trecho que ninguém vê na página:
 
 ```html
 Ótimo produto! <script>/* código do atacante */</script>
 ```
 
-Se a página o exibir como veio, o código roda para **cada visitante**.
+A loja guarda o comentário e o exibe como veio. A partir daí, o navegador de cada visitante lê a página, encontra uma marca de script e o executa. Ele não tem motivo para duvidar: o código veio de `loja.exemplo`.
 
-### Três tipos
+É o **XSS** (*Cross-Site Scripting*): fazer o site entregar um script alheio. É uma injeção cujo intérprete é o **navegador da vítima**. A gravidade vem da política de mesma origem. Ela impede que um site leia o outro, mas aqui o script roda **na origem da loja**, do lado de dentro. Ele pode ler a página, fazer pedidos em nome de Carla, registrar o que ela digita ou desenhar uma tela de login falsa no endereço verdadeiro. Se quem abrir a página for Ana, logada como administradora, ele administra a loja.
+
+O código chega à página por três caminhos:
 
 | Tipo | Onde está o código | Quem é atingido |
 |---|---|---|
-| **Armazenado** | No banco de dados | Todos que abrirem a página |
-| **Refletido** | No próprio pedido, devolvido na resposta | Quem clicar no link |
-| **Baseado em DOM** | Tratado só pelo JavaScript da página | Quem clicar; pode nem chegar ao servidor |
+| **Armazenado** | No banco de dados | Todos que abrem a página |
+| **Refletido** | No próprio pedido, devolvido na resposta | Quem clica no link preparado |
+| **Baseado em DOM** | Tratado só pelo JavaScript da página | Quem clica no link |
 
-**Refletido:**
-
-```
-https://loja.exemplo/busca?q=<script>...</script>
-→ "Resultados para <script>...</script>"
-```
-
-**DOM:**
+No refletido, a busca `/busca?q=<script>...` responde "Resultados para ..." repetindo o texto. No último, o erro está no código do navegador, e o ataque pode nem chegar ao servidor, porque o fragmento da URL não é enviado:
 
 ```javascript
 // ERRADO: o fragmento da URL vira HTML
@@ -51,47 +37,42 @@ saida.textContent = decodeURIComponent(location.hash.slice(1));
 
 ---
 
-## 29.2 Defesas contra XSS
+## 29.2 Impedir o XSS
 
-### 1. Codificar na saída, conforme o contexto
+A causa é a mesma do capítulo 28, e a correção também: separar dado de comando. Em HTML, isso se faz **codificando na saída**. O `<` do comentário vira `&lt;`, que o navegador **mostra** como `<` sem interpretar. O comentário aparece inteiro, script incluído, como texto inofensivo.
+
+O detalhe que derruba muita gente é o **contexto**. O mesmo dado exige tratamentos diferentes conforme o lugar:
 
 | Contexto | Exemplo | Tratamento |
 |---|---|---|
-| Texto HTML | `<p>AQUI</p>` | `<` vira `&lt;` |
-| Atributo | `value="AQUI"` | Sempre entre aspas; codificar `"` |
-| URL | `href="AQUI"` | Aceitar só `http:` e `https:` |
-| Dentro de JavaScript | `var x = "AQUI"` | Evite; passe por atributo `data-` ou JSON seguro |
+| Texto | `<p>AQUI</p>` | Codificar `<`, `>` e `&` |
+| Atributo | `value="AQUI"` | Sempre entre aspas; codificar também `"` |
+| Endereço | `href="AQUI"` | Aceitar só `http:` e `https:` |
+| Dentro de JavaScript | `var x = "AQUI"` | Evite; passe o dado por um atributo `data-` |
 
-- Bloquear `<script>` não basta: `<img src=x onerror=...>` também executa código.
+Um exemplo do perigo: em um link, `javascript:...` não contém nenhum `<`. A codificação de texto o deixa passar, e o clique executa código. E bloquear `<script>` é inútil, pois `<img src=x onerror=...>` também executa.
 
-### 2. Usar um framework que codifica por padrão
+Na prática, use um **framework que codifica por padrão**, como React, Vue, Angular ou Django. Você passa a precisar vigiar só as saídas de emergência, que têm nomes propositalmente feios: `dangerouslySetInnerHTML`, `v-html`, `|safe`. Se a loja precisar mesmo aceitar HTML, para descrições formatadas, use uma biblioteca de limpeza consolidada, como **DOMPurify**. Não escreva a sua.
 
-- React, Angular, Vue, Django e outros já fazem isso.
-- Fique atento às **saídas de emergência**: `dangerouslySetInnerHTML`, `v-html`, `|safe`.
+### A segunda barreira: CSP
 
-### 3. Se precisar aceitar HTML
-
-- Use uma biblioteca de limpeza consolidada, como **DOMPurify**. Não escreva a sua.
-
-### 4. Política de segurança de conteúdo (CSP)
+Suponha que um campo escape à revisão. A **CSP** (*Content Security Policy*) é um cabeçalho que diz ao navegador de onde aceitar scripts:
 
 ```http
 Content-Security-Policy: default-src 'self'; script-src 'nonce-R4nd0m'; object-src 'none'; base-uri 'none'
 ```
 
-- Só executa scripts com o *nonce* da resposta, um valor novo a cada página. Um script injetado não o conhece.
-- É uma **segunda** barreira. Não substitui a codificação.
-- Comece com `Content-Security-Policy-Report-Only` para descobrir o que quebraria.
+O servidor sorteia um *nonce* novo a cada resposta e o coloca nos **seus** scripts. O script do comentário foi escrito dias antes e não tem como conhecê-lo. O navegador o ignora. Se o valor fosse fixo, bastaria copiá-lo.
 
-### 5. Cookies `HttpOnly`
+A CSP não substitui a codificação, pois o atacante ainda poderia injetar um formulário falso, por exemplo. Ativá-la em um site antigo quebra coisas; comece com `Content-Security-Policy-Report-Only`, que apenas relata.
 
-- Impede a leitura do token, mas **não** as ações feitas a partir da página.
+E o `HttpOnly`? Impede o script de **ler** o cookie, o que é útil. Mas ele não precisa lê-lo: faz pedidos dali mesmo, e o navegador anexa o cookie.
 
 ---
 
-## 29.3 CSRF: pedido forjado
+## 29.3 CSRF: a carta assinada sem ler
 
-A vítima está logada na loja e visita um site malicioso:
+Agora a loja não tem nenhum XSS. Carla está logada nela e, em outra aba, visita um site malicioso. Nele há isto:
 
 ```html
 <form action="https://loja.exemplo/email" method="post" id="f">
@@ -100,77 +81,72 @@ A vítima está logada na loja e visita um site malicioso:
 <script>document.getElementById("f").submit()</script>
 ```
 
-- O navegador envia o pedido **com os cookies da loja**. Para o servidor, parece a vítima.
-- O atacante não **lê** a resposta (mesma origem), mas não precisa: a ação já ocorreu. É a diferença entre enviar e ler.
+Siga a sequência:
 
-> É como alguém colocar um papel na pilha de documentos que você assina sem ler.
+1. A página envia sozinha o formulário **para a loja**.
+2. O navegador vê um pedido a `loja.exemplo` e, por hábito, anexa os cookies dela.
+3. A loja recebe um pedido autenticado de Carla: trocar o e-mail da conta. Obedece.
+4. O atacante pede "esqueci a senha" e recebe o link no e-mail dele.
 
-### Defesas
+É o **CSRF** (*Cross-Site Request Forgery*). Lembre a frase do capítulo 25: **enviar é possível, ler não**. O site malicioso não viu a resposta e não precisou. A ação já tinha ocorrido. É como alguém pôr uma folha na pilha de papéis que você assina sem ler.
 
-1. **Token anti-CSRF**: valor imprevisível no formulário, conferido no servidor. O outro site não consegue lê-lo.
-2. **`SameSite`** no cookie:
+O problema é que o cookie prova **de que navegador** o pedido veio, não que a pessoa o quis. As defesas acrescentam essa informação:
 
-| Valor | Comportamento |
+**Token anti-CSRF.** O formulário verdadeiro inclui um valor imprevisível, ligado à sessão, que o servidor confere. O outro site pode enviar o formulário, mas não consegue **ler** a página da loja para descobrir o valor. A política de mesma origem passa a trabalhar a nosso favor.
+
+**`SameSite`** no cookie diz ao navegador quando não anexá-lo:
+
+| Valor | Em pedidos vindos de outro site |
 |---|---|
-| `Strict` | Nunca vai em pedidos vindos de outro site |
-| `Lax` | Vai só em navegação de topo por GET (clicar em um link) |
+| `Strict` | Nunca vai |
+| `Lax` | Vai só quando a pessoa navega por GET, como ao clicar em um link |
 | `None` | Vai sempre; exige `Secure` |
 
-3. **GET não altera dados** (capítulo 13). Sem isso, `Lax` não protege.
-4. Conferir os cabeçalhos `Origin` ou `Sec-Fetch-Site`.
-5. Pedir a senha de novo em ações críticas.
+O `Lax` é um bom equilíbrio: quem chega à loja por um link continua logado, e o formulário acima falha. Mas ele supõe que **GET não altera nada** (capítulo 13). Se existir `/excluir?id=5` por GET, a proteção não o cobre. Declare o valor sempre, pois o padrão varia entre navegadores.
 
-- Declare `SameSite` explicitamente: o padrão varia entre navegadores.
-- **Um XSS anula a proteção contra CSRF**, pois o script lê o token na própria página.
+Reforçam o conjunto a conferência do cabeçalho `Origin`, que o navegador preenche, e a nova autenticação para trocar e-mail ou senha.
+
+### Não confunda os dois
 
 | | XSS | CSRF |
 |---|---|---|
 | Explora | A confiança do **usuário** no site | A confiança do **site** no navegador |
-| Executa código no site? | Sim | Não |
+| Executa código na origem da loja? | Sim | Não |
 | Lê respostas? | Sim | Não |
+
+Há uma hierarquia: um XSS **anula** a proteção contra CSRF, porque o script, rodando na origem da loja, lê o token direto da página.
 
 ---
 
-## 29.4 Clickjacking
+## 29.4 Cliques e links emprestados
 
-- O atacante carrega seu site em um quadro **invisível** sobre um botão atraente. A vítima clica em "Ganhe um prêmio" e, na verdade, clica em "Confirmar transferência".
-- **Defesa:**
+**Clickjacking.** O atacante carrega a loja em um quadro **invisível**, posicionado sobre a própria página, que diz "clique para ganhar um prêmio". Carla vê o prêmio e clica, na verdade, em "Confirmar compra". O pedido é legítimo em tudo: página verdadeira, clique verdadeiro, token verdadeiro. A defesa é proibir que a loja seja exibida dentro de outra página:
 
 ```http
 Content-Security-Policy: frame-ancestors 'none'
 ```
 
-`X-Frame-Options: DENY` cobre navegadores antigos.
+`X-Frame-Options: DENY` faz o mesmo em navegadores antigos.
 
----
-
-## 29.5 Redirecionamento aberto
+**Redirecionamento aberto.** Depois do login, a loja devolve a pessoa à página em que estava:
 
 ```
 https://loja.exemplo/entrar?voltar=https://loja-falsa.exemplo
 ```
 
-- O link começa com o domínio verdadeiro e termina no falso. Ótimo para phishing.
-- **Defesa:** aceitar só destinos de uma lista ou caminhos internos. Cuidado com `//mal.exemplo`, que começa com `/` e leva a outro site.
+O link começa com o domínio verdadeiro, e Carla, cuidadosa, o confere. Faz login na loja real e é enviada à falsa, que diz "senha incorreta, tente de novo". Aceite só caminhos internos ou destinos de uma lista. Atenção a `//mal.exemplo`: começa com `/`, parece interno e leva a outro site.
+
+**Injeção de cabeçalho.** Se um valor com quebra de linha for parar em um cabeçalho, o que vem depois vira **outro** cabeçalho, ou outra resposta. Recuse `\r` e `\n`; os frameworks atuais já o fazem.
 
 ---
 
-## 29.6 Injeção de cabeçalho
+## 29.5 O que fica no navegador
 
-- Se um valor com quebra de linha for parar em um cabeçalho, o atacante pode criar **outros cabeçalhos** ou até outra resposta.
-- **Defesa:** recusar `\r` e `\n`. Frameworks atuais já fazem isso.
-
----
-
-## 29.7 Dados deixados no navegador
-
-- `localStorage` é legível por **qualquer script** da origem. Não guarde tokens de sessão nele.
-- Páginas com dados pessoais: `Cache-Control: no-store`.
-- Não ponha dados sensíveis na URL: ela fica no histórico e nos registros.
+O computador da biblioteca que Carla usou guarda mais do que ela imagina. Páginas pessoais podem ficar no cache; use `Cache-Control: no-store`. URLs ficam no histórico, então não leve dados sensíveis nelas. E o `localStorage`, espaço em que páginas guardam dados, é legível por **qualquer** script da origem, incluindo um injetado: não guarde ali o token de sessão, que pertence a um cookie `HttpOnly`.
 
 ---
 
-## 29.8 Cabeçalhos recomendados
+## 29.6 Os cabeçalhos, reunidos
 
 ```http
 Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
@@ -180,37 +156,45 @@ Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
-| Cabeçalho | Impede |
+| Cabeçalho | O que evita |
 |---|---|
-| CSP | Scripts injetados, enquadramento |
-| HSTS | Volta ao HTTP |
-| `nosniff` | O navegador "adivinhar" que um texto é script |
-| `Referrer-Policy` | Vazamento de URLs a outros sites |
-| `Permissions-Policy` | Uso indevido de câmera e microfone |
+| CSP | Scripts injetados e enquadramento |
+| HSTS | A volta ao HTTP (capítulo 21) |
+| `nosniff` | O navegador "adivinhar" que um texto enviado é um script |
+| `Referrer-Policy` | Que outros sites recebam a URL completa de onde a pessoa veio |
+| `Permissions-Policy` | Uso indevido de câmera, microfone e localização |
+
+São baratos e valem para o site todo. Nenhum corrige a falha; todos reduzem o que se pode fazer com ela.
 
 ---
 
 ## Resumo
 
-- XSS executa código na origem do seu site. Codifique conforme o contexto e use CSP.
-- CSRF aproveita cookies enviados automaticamente. Use token e `SameSite`.
-- Clickjacking se resolve com `frame-ancestors`.
+- XSS executa código alheio na origem do site. Codifique conforme o contexto; a CSP é a segunda barreira.
+- CSRF aproveita cookies enviados automaticamente. Use token e `SameSite`, e não altere dados por GET.
+- Clickjacking se evita com `frame-ancestors`; redirecionamento aberto, com lista de destinos.
 - Um XSS derruba as demais defesas do lado do navegador.
 
 ## Exercícios
 
-1. O site codifica `<` e `>`, mas aceita `<a href="ENTRADA">`. Qual ataque resta?
-2. Uma API usa apenas o cabeçalho `Authorization`, sem cookies. Ela sofre CSRF?
-3. Por que `HttpOnly` não torna um XSS inofensivo?
+1. A loja codifica `<` e `>`, mas permite que o cliente ponha um link no perfil: `<a href="ENTRADA">`. Que ataque resta e como corrigir?
+2. Uma API é usada só com o cabeçalho `Authorization`, sem cookies. Ela sofre CSRF? Por quê?
+3. Explique por que o site malicioso não consegue simplesmente buscar a página da loja, ler o token anti-CSRF e usá-lo.
+4. Bob ativou uma CSP com `script-src 'nonce-abc123'`, o mesmo valor em todas as páginas. O que há de errado?
 
 <details><summary>Respostas</summary>
 
-1. `javascript:...` como endereço. Restrinja os esquemas aceitos.
-2. Em geral, não. O navegador não anexa esse cabeçalho sozinho.
-3. O script ainda faz pedidos com a sessão ativa e altera a página, mesmo sem ler o cookie.
+1. `javascript:...` como endereço, ou uma aspa que feche o atributo. Aceite só `http:` e `https:` e codifique as aspas.
+2. Em geral, não. O navegador não anexa esse cabeçalho sozinho, e outro site não conhece o valor.
+3. Pode até enviar o pedido, mas a política de mesma origem o impede de ler a resposta, onde está o token.
+4. Quem injeta um script pode ler o valor em qualquer página e incluí-lo. O nonce precisa ser aleatório e novo a cada resposta.
 </details>
 
-**Fontes:** McDonald, caps. 7, 8 e 16; Stuttard & Pinto, caps. 12 e 13. CSP com nonce e cabeçalhos atuais foram complementados.
+## A seguir
+
+Corrigimos o código de Bob. Mas ele roda sobre um servidor Web, bibliotecas e um sistema operacional escritos por milhares de pessoas, muitos em uma linguagem que não confere os limites da memória.
+
+**Fontes:** McDonald, caps. 7, 8 e 16; Stuttard & Pinto, caps. 12 e 13. CSP com nonce, `SameSite` e os cabeçalhos atuais foram complementados.
 
 ---
 

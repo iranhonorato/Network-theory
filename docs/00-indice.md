@@ -1,19 +1,30 @@
 # Redes e Cibersegurança: do bit à defesa
 
-Um livro de estudo em 35 capítulos curtos. Cada capítulo usa o que foi ensinado no anterior, então **leia em ordem**.
+Um livro de estudo em 35 capítulos. Cada capítulo usa o que foi ensinado no anterior, então **leia em ordem**.
 
 ---
 
 ## Como estudar
 
-1. Leia os tópicos do capítulo.
+1. Leia o capítulo e tente prever o que vem quando o texto fizer uma pergunta.
 2. Refaça os exemplos no seu computador.
 3. Responda aos exercícios antes de abrir as respostas.
 4. Se um termo escapar, consulte o [glossário](99-glossario.md).
 
-**Exemplo que acompanha o livro:** a rede doméstica da Ana e o site `loja.exemplo`.
+**A história que acompanha o livro:** Ana faz cerâmica e abre uma loja on-line, `loja.exemplo`, com Bob, que programa. Carla e Davi são clientes.
 
-**Requisitos:** um computador com Linux (ou máquina virtual), Python 3.9 ou mais recente e, a partir do capítulo 15, o Wireshark. Não é preciso saber redes nem Linux: o capítulo 9 traz os fundamentos de sistemas necessários. Programação básica ajuda a partir do capítulo 10.
+| Parte | O que acontece | O que se aprende |
+|---|---|---|
+| I | Ana abre o site em casa, e ele fica lento | Peças, desempenho e camadas |
+| II | Seguimos os dados, do cabo à página | Como cada protocolo funciona |
+| III | Chegam as primeiras reclamações | Observar e diagnosticar |
+| IV | Alguém tenta entrar | Entender ataques e montar defesas |
+| V | Um vaso é vendido por um real | Construir aplicações seguras |
+| VI | A loja vai para a nuvem | Decidir com recursos limitados |
+
+Endereços que se repetem: notebook `192.168.0.10`, roteador `192.168.0.1`, IP público da casa `203.0.113.5`, loja `192.0.2.80`.
+
+**Requisitos:** um computador com Linux (ou máquina virtual), Python 3.9 ou mais recente e, a partir do capítulo 15, o Wireshark. O [README](../README.md) lista as demais ferramentas. Não é preciso saber redes nem Linux: o capítulo 9 traz os fundamentos de sistemas necessários. Programação básica ajuda a partir do capítulo 10.
 
 ---
 
